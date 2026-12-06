@@ -1730,9 +1730,10 @@ if (isAdmin) {
 
   const fmtExport = (codes, withLink) => {
     const th = $('#a-theme').value;
-    const thQ = th ? `&theme=${th}` : '';
+    const path = th === 'otome' ? '/otome.html' : '/';
+    const thQ = (th && th !== 'otome') ? `&theme=${th}` : '';
     return codes.map(c => withLink
-      ? `你的互动电子贺卡制作链接：${location.origin}/?code=${c.code}${thQ} （兑换码：${c.code}，点开即可切换风格、上传自备图/角色立绘、编辑亲笔信并生成手机秒开链接）`
+      ? `你的互动电子贺卡制作链接：${location.origin}${path}?code=${c.code}${thQ} （兑换码：${c.code}，点开即可上传自备图/角色立绘、编辑亲笔信并生成手机秒开链接与二维码海报）`
       : c.code
     ).join('\n');
   };
