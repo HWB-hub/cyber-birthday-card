@@ -1,0 +1,1713 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b0014">
+<title>// 加密信号 · INCOMING TRANSMISSION</title>
+<style>
+:root{
+  --pink:#ff2a6d;--cyan:#05d9e8;--yellow:#f9f002;--purple:#a742ff;--bg:#0b0014;
+  --mono:"SF Mono",Consolas,"Courier New",monospace;
+  --sans:-apple-system,"PingFang SC","Microsoft YaHei","Helvetica Neue",sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:#e8e6ff;font-family:var(--sans);overflow:hidden;user-select:none;-webkit-user-select:none}
+#gl,#city,#fx{position:fixed;inset:0;width:100%;height:100%;display:block}
+#gl{z-index:0}#city{z-index:1;pointer-events:none}#fx{z-index:20;pointer-events:none}
+.scanlines{position:fixed;inset:0;z-index:30;pointer-events:none;
+  background:repeating-linear-gradient(to bottom,rgba(255,255,255,.03) 0 1px,transparent 1px 3px);mix-blend-mode:overlay}
+.vignette{position:fixed;inset:0;z-index:29;pointer-events:none;background:radial-gradient(ellipse at center,transparent 50%,rgba(0,0,0,.75) 100%)}
+.flash{position:fixed;inset:0;z-index:40;background:#fff;opacity:0;pointer-events:none}
+.flash.on{animation:flash .9s ease-out}
+@keyframes flash{0%{opacity:.9}100%{opacity:0}}
+
+/* ---------- stages ---------- */
+.stage{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:24px 18px;opacity:0;visibility:hidden;transition:opacity .9s,visibility .9s}
+.stage.active{opacity:1;visibility:visible}
+button{font-family:var(--mono);cursor:pointer}
+
+.neon-btn{position:relative;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);padding:14px 34px;font-size:16px;letter-spacing:3px;color:var(--cyan);background:rgba(5,217,232,.06);
+  border:1.5px solid var(--cyan);clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px);
+  text-shadow:0 0 8px var(--cyan);box-shadow:inset 0 0 18px rgba(5,217,232,.25);transition:.2s}
+.neon-btn:hover,.neon-btn:active{background:var(--cyan);color:var(--bg);text-shadow:none}
+.neon-btn.pink{color:var(--pink);border-color:var(--pink);background:rgba(255,42,109,.06);text-shadow:0 0 8px var(--pink);box-shadow:inset 0 0 18px rgba(255,42,109,.25)}
+.neon-btn.pink:hover,.neon-btn.pink:active{background:var(--pink);color:#fff}
+
+.tag{font-family:var(--mono);font-size:12px;letter-spacing:3px;color:var(--yellow);padding:4px 10px;border:1px solid rgba(249,240,2,.5);
+  background:rgba(249,240,2,.06);animation:blink 1.4s steps(2) infinite}
+.tag.ok{color:#3dff9a;border-color:rgba(61,255,154,.5);background:rgba(61,255,154,.06);animation:none}
+@keyframes blink{50%{opacity:.35}}
+
+/* glitch */
+.glitch{position:relative;display:inline-block}
+.glitch::before,.glitch::after{content:attr(data-text);position:absolute;inset:0;pointer-events:none}
+.glitch::before{color:var(--cyan);transform:translate(-2px,0);clip-path:inset(0 0 60% 0);animation:g1 2.6s infinite linear alternate-reverse;mix-blend-mode:screen}
+.glitch::after{color:var(--pink);transform:translate(2px,0);clip-path:inset(55% 0 0 0);animation:g2 3.1s infinite linear alternate-reverse;mix-blend-mode:screen}
+@keyframes g1{0%,86%{clip-path:inset(0 0 100% 0)}88%{clip-path:inset(10% 0 60% 0);transform:translate(-5px,-1px)}91%{clip-path:inset(40% 0 30% 0);transform:translate(4px,1px)}94%{clip-path:inset(70% 0 5% 0);transform:translate(-3px,0)}100%{clip-path:inset(0 0 100% 0)}}
+@keyframes g2{0%,80%{clip-path:inset(100% 0 0 0)}83%{clip-path:inset(60% 0 20% 0);transform:translate(5px,1px)}87%{clip-path:inset(15% 0 70% 0);transform:translate(-4px,0)}92%{clip-path:inset(45% 0 40% 0);transform:translate(3px,-1px)}100%{clip-path:inset(100% 0 0 0)}}
+
+/* ---------- start ---------- */
+.sig-box{position:relative;width:100%;max-width:360px;padding:30px 24px 26px;display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center;
+  background:linear-gradient(160deg,rgba(16,4,36,.78),rgba(8,2,20,.88));backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border:1px solid rgba(5,217,232,.42);clip-path:polygon(0 0,calc(100% - 20px) 0,100% 20px,100% 100%,20px 100%,0 calc(100% - 20px));
+  box-shadow:0 14px 50px rgba(0,0,0,.55),inset 0 0 36px rgba(5,217,232,.14)}
+.sig-box::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,var(--cyan),var(--pink),var(--yellow))}
+.sig-title{font-size:clamp(38px,12vw,60px);font-weight:900;letter-spacing:8px;color:#fff;text-shadow:0 0 10px var(--pink),0 0 28px var(--pink),0 0 54px var(--purple)}
+.sub{font-size:15px;color:#d2ccf2;letter-spacing:1px}.sub b{color:var(--cyan);text-shadow:0 0 8px var(--cyan)}
+.radar{width:142px;height:142px;border-radius:50%;position:relative;margin:4px 0;
+  border:1.5px solid rgba(5,217,232,.6);
+  background:radial-gradient(circle,rgba(5,217,232,.08) 0 29%,rgba(5,217,232,.22) 30%,transparent 31%,transparent 59%,rgba(5,217,232,.2) 60%,transparent 61%),
+  conic-gradient(from 0deg,rgba(5,217,232,.52),transparent 28%);animation:spin 2.2s linear infinite;box-shadow:0 0 32px rgba(5,217,232,.3),inset 0 0 22px rgba(5,217,232,.18)}
+.radar::after{content:"";position:absolute;width:10px;height:10px;border-radius:50%;background:var(--pink);top:30%;left:62%;box-shadow:0 0 12px var(--pink);animation:ping 1.1s infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes ping{50%{transform:scale(1.8);opacity:.3}}
+.hint{font-size:12px;color:#b8b0e6;letter-spacing:2px;text-shadow:0 1px 4px #000}
+
+/* ---------- boot ---------- */
+#s-boot{align-items:stretch;justify-content:center}
+#term{font-family:var(--mono);font-size:13.5px;line-height:1.9;color:#7dffcf;text-shadow:0 0 6px rgba(61,255,154,.6);
+  white-space:pre-wrap;word-break:break-all;max-width:520px;width:100%;margin:0 auto;min-height:250px;padding:22px 20px;
+  background:rgba(8,2,20,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  border:1px solid rgba(61,255,154,.35);clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px));
+  box-shadow:0 12px 40px rgba(0,0,0,.55),inset 0 0 24px rgba(61,255,154,.08)}
+#term .w{color:var(--yellow);text-shadow:0 0 6px var(--yellow)}#term .p{color:var(--pink);text-shadow:0 0 6px var(--pink)}#term .c{color:var(--cyan)}
+#term .cur{display:inline-block;width:8px;height:15px;background:#7dffcf;vertical-align:-2px;animation:blink .8s steps(2) infinite}
+.progress{max-width:520px;width:100%;margin:16px auto 0;height:7px;background:rgba(8,2,20,.8);border:1px solid rgba(5,217,232,.6);padding:1px}
+.progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--pink));box-shadow:0 0 10px var(--cyan);transition:width .2s}
+
+/* ---------- main ---------- */
+.hud{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;padding:calc(14px + env(safe-area-inset-top)) 54px 0 18px;
+  font-family:var(--mono);font-size:11px;letter-spacing:2px;color:rgba(5,217,232,.85);text-shadow:0 1px 4px #000}
+.hud.bottom{top:auto;bottom:0;padding:0 18px calc(14px + env(safe-area-inset-bottom));color:#ff7aa6;text-shadow:0 0 8px rgba(255,42,109,.8),0 1px 3px #000}
+.hb{font-family:var(--mono);font-size:clamp(22px,7vw,42px);font-weight:900;letter-spacing:6px;color:var(--cyan);
+  text-shadow:0 0 8px var(--cyan),0 0 24px var(--cyan),0 2px 10px rgba(0,0,0,.9)}
+.name{display:block;margin-top:6px;font-size:clamp(38px,13vw,78px);font-weight:900;letter-spacing:4px;color:#fff;text-align:center;
+  text-shadow:0 0 10px var(--pink),0 0 28px var(--pink),0 0 60px var(--pink),0 2px 12px rgba(0,0,0,.9);animation:neonFlick 6s infinite}
+@keyframes neonFlick{0%,19%,21%,62%,64%,100%{opacity:1}20%,63%{opacity:.45}}
+
+.cake{position:relative;width:250px;height:224px;margin-top:20px}
+.cake::before{content:"";position:absolute;inset:-24px -36px -14px;border-radius:50%;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 60%,rgba(11,0,26,.82) 0 46%,transparent 76%)}
+.plate{position:absolute;bottom:0;left:50%;width:280px;height:42px;margin-left:-140px;border-radius:50%;
+  border:2px solid var(--purple);box-shadow:0 0 22px var(--purple),0 0 42px rgba(5,217,232,.35),inset 0 0 24px rgba(167,66,255,.75);
+  background:radial-gradient(ellipse,rgba(167,66,255,.55),rgba(11,0,24,.75) 68%,transparent 78%)}
+.plate::after{content:"";position:absolute;inset:7px 20px;border-radius:50%;border:1px dashed rgba(5,217,232,.75)}
+.tier{position:absolute;left:50%;border:2px solid var(--cyan);border-radius:6px 6px 14px 14px;
+  background:repeating-linear-gradient(0deg,rgba(5,217,232,.14) 0 2px,transparent 2px 7px),linear-gradient(180deg,rgba(16,14,48,.88),rgba(28,6,46,.84));
+  box-shadow:0 0 16px rgba(5,217,232,.85),inset 0 0 26px rgba(5,217,232,.32);animation:holo 4s infinite}
+.tier::before{content:"";position:absolute;left:-2px;right:-2px;top:-9px;height:16px;border:2px solid var(--cyan);border-radius:50%;
+  background:linear-gradient(180deg,rgba(5,217,232,.28),rgba(14,4,32,.92))}
+.tier::after{content:"";position:absolute;left:10px;right:10px;top:46%;height:2px;background:repeating-linear-gradient(90deg,var(--pink) 0 10px,transparent 10px 18px);box-shadow:0 0 8px var(--pink)}
+.t1{bottom:18px;width:230px;height:70px;margin-left:-115px}
+.t2{bottom:96px;width:160px;height:60px;margin-left:-80px;border-color:var(--pink);
+  background:repeating-linear-gradient(0deg,rgba(255,42,109,.13) 0 2px,transparent 2px 7px),linear-gradient(180deg,rgba(36,8,48,.9),rgba(18,4,34,.88));
+  box-shadow:0 0 16px rgba(255,42,109,.85),inset 0 0 26px rgba(255,42,109,.35)}
+.t2::before{border-color:var(--pink);background:linear-gradient(180deg,rgba(255,42,109,.3),rgba(18,4,34,.92))}
+.t2::after{background:repeating-linear-gradient(90deg,var(--yellow) 0 6px,transparent 6px 14px);box-shadow:0 0 8px var(--yellow)}
+@keyframes holo{0%,100%{opacity:1}48%{opacity:1}50%{opacity:.78;transform:translateX(1px)}52%{opacity:1;transform:none}}
+.candles{position:absolute;bottom:160px;left:50%;width:140px;margin-left:-70px;display:flex;justify-content:space-around;align-items:flex-end;z-index:2}
+.candle{position:relative;width:10px;height:46px;border:2px solid var(--yellow);border-radius:3px;cursor:pointer;
+  background:repeating-linear-gradient(-45deg,rgba(249,240,2,.42) 0 4px,rgba(20,6,34,.85) 4px 9px);box-shadow:0 0 10px rgba(249,240,2,.75)}
+.candle:nth-child(even){height:38px;border-color:var(--cyan);background:repeating-linear-gradient(-45deg,rgba(5,217,232,.42) 0 4px,rgba(20,6,34,.85) 4px 9px);box-shadow:0 0 10px rgba(5,217,232,.75)}
+.candle::before{content:"";position:absolute;left:50%;bottom:100%;width:1.5px;height:6px;background:#ccc;margin-left:-.75px}
+.flame{position:absolute;left:50%;bottom:calc(100% + 4px);width:16px;height:28px;margin-left:-8px;transform-origin:50% 100%;
+  border-radius:50% 50% 50% 50%/60% 60% 40% 40%;
+  background:radial-gradient(ellipse at 50% 72%,#fff 0 14%,#fff8a0 24%,var(--yellow) 38%,var(--pink) 62%,transparent 72%);
+  filter:drop-shadow(0 0 8px var(--pink)) drop-shadow(0 0 16px var(--yellow));
+  transform:skewX(var(--wind,0deg)) scaleY(calc(1 - var(--windS,0)));animation:flick .14s infinite alternate;transition:opacity .25s}
+@keyframes flick{from{scale:1 1}to{scale:.92 1.08}}
+.candle.out .flame{opacity:0;transform:scale(.2) translateY(10px)}
+.candle.out::after{content:"";position:absolute;left:50%;bottom:100%;width:8px;height:8px;margin-left:-4px;border-radius:50%;
+  background:rgba(200,200,255,.5);filter:blur(3px);animation:smoke 1.6s ease-out forwards}
+@keyframes smoke{0%{opacity:.9;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-60px) translateX(10px) scale(4)}}
+.blow-dock{margin-top:22px;width:100%;max-width:320px;padding:14px 18px 16px;display:flex;flex-direction:column;align-items:center;gap:10px;
+  background:linear-gradient(155deg,rgba(14,4,32,.84),rgba(8,2,20,.9));backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border:1px solid rgba(5,217,232,.38);clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);
+  box-shadow:0 10px 30px rgba(0,0,0,.5),inset 0 0 20px rgba(5,217,232,.1)}
+.blow-hint{text-align:center;font-size:15px;letter-spacing:1px;color:#f0eeff;text-shadow:0 1px 3px #000}
+.blow-hint small{display:block;margin-top:5px;font-size:12px;color:#b8b0e6;letter-spacing:1.5px}
+.mic-st{font-family:var(--mono);font-size:11px;letter-spacing:1px;color:#7dffcf;text-shadow:0 0 8px rgba(61,255,154,.5);text-align:center}
+.mic-st.warn{color:var(--yellow);cursor:pointer;text-decoration:underline}
+.meter{position:relative;width:100%;max-width:240px;height:8px;background:rgba(255,255,255,.08);border:1px solid rgba(5,217,232,.45);border-radius:4px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--pink),var(--yellow));box-shadow:0 0 10px var(--pink);transition:width .06s}
+.meter b{position:absolute;top:0;bottom:0;left:50%;width:2px;background:#fff;box-shadow:0 0 6px #fff;z-index:2}
+.sens-row{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;color:#9e96c9;letter-spacing:1px}
+.sens-btn{padding:2px 8px;font-size:10px;border:1px solid rgba(5,217,232,.35);background:transparent;color:#9e96c9;border-radius:3px;transition:.15s}
+.sens-btn.on{border-color:var(--cyan);background:rgba(5,217,232,.18);color:#fff;box-shadow:0 0 8px rgba(5,217,232,.35)}
+
+/* ---------- final ---------- */
+#s-final{justify-content:flex-start;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding-top:calc(78px + env(safe-area-inset-top));padding-bottom:40px}
+.final-wrap{width:100%;max-width:440px;margin:auto;display:flex;flex-direction:column;align-items:center;gap:22px}
+.panel{width:100%;position:relative;padding:18px;background:linear-gradient(135deg,rgba(20,6,40,.82),rgba(10,0,25,.72));
+  border:1px solid rgba(5,217,232,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px));box-shadow:inset 0 0 30px rgba(5,217,232,.12)}
+.panel-h{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;letter-spacing:2px;color:rgba(5,217,232,.85);
+  padding-bottom:10px;margin-bottom:12px;border-bottom:1px dashed rgba(5,217,232,.35)}
+.lvl-row{display:flex;align-items:center;justify-content:center;gap:16px;font-family:var(--mono);font-weight:900}
+#lvFrom{font-size:24px;color:#8b84b8;text-decoration:line-through}
+.arrow{color:var(--pink);font-size:22px;animation:nudge 1s infinite}
+@keyframes nudge{50%{transform:translateX(5px)}}
+#lvTo{font-size:42px;color:var(--yellow);text-shadow:0 0 10px var(--yellow),0 0 30px var(--yellow)}
+.xp{margin-top:14px;height:10px;border:1px solid rgba(249,240,2,.6);padding:1px}
+.xp i{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,var(--yellow) 0 8px,rgba(249,240,2,.6) 8px 10px);box-shadow:0 0 12px var(--yellow);transition:width 2.4s cubic-bezier(.2,.8,.2,1)}
+.xp-t{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;color:#8b84b8;margin-top:6px;letter-spacing:1px}
+.perks{margin-top:12px;font-family:var(--mono);font-size:13px;line-height:2;color:#7dffcf}
+.perks div{opacity:0;transform:translateX(-10px);transition:.5s}.perks div.on{opacity:1;transform:none}
+.perks b{color:var(--pink);font-weight:normal}
+
+.tilt{transition:transform .15s ease-out;transform-style:preserve-3d;will-change:transform}
+.msg{min-height:120px;font-size:16px;line-height:1.9;white-space:pre-wrap;word-break:break-word;color:#f2f0ff;text-shadow:0 0 6px rgba(255,255,255,.25)}
+.msg .cur{display:inline-block;width:2px;height:18px;background:var(--pink);vertical-align:-3px;animation:blink .7s steps(2) infinite}
+.sign{text-align:right;margin-top:14px;font-size:14px;color:var(--pink);text-shadow:0 0 8px var(--pink);opacity:0;transition:opacity 1s}
+.sign.on{opacity:1}
+
+.chip{width:100%;aspect-ratio:1.6;position:relative;overflow:hidden;border-radius:14px;padding:18px 20px;
+  background:linear-gradient(135deg,#1b0636 0%,#2b0b4f 45%,#0b1c3a 100%);border:1px solid rgba(255,255,255,.15);
+  box-shadow:0 10px 40px rgba(167,66,255,.35),0 0 0 1px rgba(5,217,232,.25) inset;cursor:pointer}
+.chip::before{content:"";position:absolute;inset:-50%;pointer-events:none;
+  background:linear-gradient(115deg,transparent 35%,rgba(5,217,232,.25) 45%,rgba(255,42,109,.25) 50%,rgba(249,240,2,.2) 55%,transparent 65%);
+  transform:translateX(var(--shine,-30%));transition:transform .15s;mix-blend-mode:screen}
+.chip-top{display:flex;justify-content:space-between;align-items:flex-start}
+.chip-brand{font-family:var(--mono);font-size:10px;letter-spacing:3px;color:var(--cyan)}
+.chip-brand b{display:block;font-size:15px;color:#fff;letter-spacing:2px;margin-top:3px}
+.sim{width:44px;height:34px;border-radius:6px;background:linear-gradient(135deg,#f9e37a,#c79a2b);position:relative;box-shadow:inset 0 0 0 1px rgba(0,0,0,.3)}
+.sim::before{content:"";position:absolute;inset:6px;border:1px solid rgba(0,0,0,.35);border-radius:3px;
+  background:linear-gradient(90deg,transparent 45%,rgba(0,0,0,.35) 45% 55%,transparent 55%),linear-gradient(0deg,transparent 45%,rgba(0,0,0,.35) 45% 55%,transparent 55%)}
+.chip-name{position:absolute;left:20px;bottom:46px;font-size:26px;font-weight:900;color:#fff;letter-spacing:2px;text-shadow:0 0 12px var(--pink)}
+.chip-meta{position:absolute;left:20px;right:20px;bottom:16px;display:flex;justify-content:space-between;align-items:flex-end;font-family:var(--mono);font-size:10px;color:#bcb6e6;letter-spacing:1px}
+.chip-meta span b{display:block;color:#fff;font-size:12px;margin-top:2px}
+.barcode{height:26px;width:90px;display:flex;align-items:stretch;gap:1px}
+.barcode i{background:#e8e6ff;opacity:.85}
+.chip-hint{font-family:var(--mono);font-size:10px;color:#c9c3f0;text-shadow:0 1px 4px #000;letter-spacing:2px;text-align:center;margin-top:-12px}
+
+.egg{display:none;border-color:rgba(249,240,2,.6)}.egg.on{display:block;animation:pop .6s cubic-bezier(.2,1.6,.4,1)}
+.egg .panel-h{color:var(--yellow);border-color:rgba(249,240,2,.4)}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+.btns{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+.btns .neon-btn{padding:11px 22px;font-size:13px;background-color:rgba(10,2,24,.9)}
+.btns .neon-btn:hover,.btns .neon-btn:active{background-color:var(--cyan);color:var(--bg)}
+.btns .neon-btn.pink:hover,.btns .neon-btn.pink:active{background-color:var(--pink);color:#fff}
+.back-edit{position:fixed;z-index:45;left:12px;top:calc(10px + env(safe-area-inset-top));padding:6px 12px;font-family:var(--mono);font-size:11px;letter-spacing:1px;
+  color:var(--yellow);background:rgba(10,2,24,.88);border:1px solid rgba(249,240,2,.65);backdrop-filter:blur(6px);display:none}
+.back-edit.show{display:block}
+.music-btn{position:fixed;z-index:35;right:12px;top:calc(10px + env(safe-area-inset-top));width:34px;height:34px;border-radius:50%;
+  border:1px solid rgba(5,217,232,.65);background:rgba(10,2,24,.85);color:var(--cyan);font-size:14px;display:none;backdrop-filter:blur(6px)}
+.music-btn.show{display:block}.music-btn.off{opacity:.4;text-decoration:line-through}
+
+/* ---------- letter: envelope ---------- */
+.env-wrap{display:none;flex-direction:column;align-items:center;gap:12px;cursor:pointer;padding:6px 0}
+.env-wrap.on{display:flex;animation:pop .8s cubic-bezier(.2,1.6,.4,1)}
+.env-tip{font-family:var(--mono);font-size:12px;letter-spacing:3px;color:var(--yellow);text-shadow:0 0 8px var(--yellow),0 1px 3px #000;animation:blink 1.4s steps(2) infinite}
+.envelope{position:relative;width:270px;height:170px;border-radius:6px;perspective:800px;flex:none;
+  background:linear-gradient(135deg,#2c0c52,#150530);border:1.5px solid var(--pink);box-shadow:0 0 26px rgba(255,42,109,.5),inset 0 0 30px rgba(5,217,232,.12)}
+.env-wrap .envelope{animation:floaty 3s ease-in-out infinite}
+@keyframes floaty{50%{transform:translateY(-8px) rotate(-1deg)}}
+.envelope .pocket{position:absolute;left:0;top:0;width:100%;height:100%;z-index:3;pointer-events:none;border-radius:6px;overflow:hidden}
+.envelope .flap{position:absolute;left:0;right:0;top:0;height:62%;z-index:4;transform-origin:50% 0;transition:transform .7s ease-in-out,z-index 0s .35s}
+.envelope .flap svg{display:block;width:100%;height:100%;overflow:visible}
+.envelope .seal{position:absolute;left:50%;top:62%;width:50px;height:50px;margin:-25px 0 0 -25px;z-index:5;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-size:22px;color:#fff;transition:opacity .3s,transform .4s;
+  background:radial-gradient(circle at 35% 30%,#ff7aa5,#ff2a6d 45%,#a0103f);box-shadow:0 0 0 3px rgba(255,42,109,.35),0 0 22px var(--pink);animation:sealPulse 1.6s infinite}
+@keyframes sealPulse{50%{box-shadow:0 0 0 7px rgba(255,42,109,.15),0 0 34px var(--pink)}}
+.envelope .to{position:absolute;left:16px;bottom:14px;z-index:4;font-family:var(--mono);font-size:11px;letter-spacing:2px;color:#bcb6e6}
+.envelope .to b{color:#fff;font-size:14px;font-family:var(--sans)}
+.envelope .secret{position:absolute;right:16px;bottom:16px;z-index:4;font-family:var(--mono);font-size:9px;letter-spacing:2px;color:var(--pink);
+  border:1px solid var(--pink);padding:2px 6px;transform:rotate(-8deg);opacity:.85}
+.envelope .mini{position:absolute;left:14px;right:14px;top:8px;height:88%;z-index:2;border-radius:3px;
+  background:repeating-linear-gradient(180deg,#fdf6e7 0 13px,#e8dcc4 13px 14px);transition:transform .8s cubic-bezier(.3,1.3,.5,1)}
+
+/* ---------- letter: overlay ---------- */
+.letter-view{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:calc(18px + env(safe-area-inset-top)) 14px calc(84px + env(safe-area-inset-bottom));
+  background:rgba(5,0,12,.86);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);opacity:0;visibility:hidden;transition:opacity .5s,visibility .5s}
+.letter-view.on{opacity:1;visibility:visible}
+.letter-view .envelope{position:absolute;transform:scale(1.15);transition:transform .7s,opacity .6s}
+.letter-view.open .envelope .flap{transform:rotateX(180deg);z-index:1}
+.letter-view.open .envelope .seal{opacity:0;transform:scale(1.6)}
+.letter-view.rise .envelope .mini{transform:translateY(-75%)}
+.letter-view.full .envelope{opacity:0;transform:scale(.8) translateY(80px)}
+.paper{position:relative;width:100%;max-width:470px;max-height:100%;display:flex;flex-direction:column;
+  background:#fbf3e2;color:#2e2340;border-radius:4px;box-shadow:0 0 0 1px rgba(255,255,255,.4),0 20px 60px rgba(0,0,0,.6),0 0 40px rgba(255,42,109,.25);
+  opacity:0;transform:translateY(40px) scale(.7);transition:opacity .6s,transform .7s cubic-bezier(.2,1.2,.4,1);pointer-events:none;
+  user-select:text;-webkit-user-select:text}
+.letter-view.full .paper{opacity:1;transform:none;pointer-events:auto}
+.paper::before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:linear-gradient(90deg,var(--cyan),var(--pink),var(--yellow));border-radius:4px 4px 0 0}
+.paper-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:26px 24px 30px}
+.paper-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;min-height:76px}
+.stamp{width:62px;height:76px;padding:4px;background:#fbf3e2;border:2px dashed #c9b99a;transform:rotate(4deg);flex:none}
+.stamp div{width:100%;height:100%;background:linear-gradient(180deg,#1d0738,#ff2a6d);display:flex;flex-direction:column;align-items:center;justify-content:center;
+  color:#f9f002;font-family:var(--mono);font-size:9px;letter-spacing:1px;line-height:1.4;text-align:center}
+.stamp div b{font-size:20px;color:#fff;text-shadow:0 0 6px #fff}
+.postmark{width:84px;height:84px;border:2px solid rgba(160,16,63,.55);border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  color:rgba(160,16,63,.7);font-family:var(--mono);font-size:9px;letter-spacing:1px;transform:rotate(-14deg);margin-left:-14px;margin-top:8px;background:rgba(251,243,226,.4)}
+.postmark b{font-size:11px;margin:3px 0;border-top:1px solid rgba(160,16,63,.5);border-bottom:1px solid rgba(160,16,63,.5);padding:2px 4px}
+.paper-meta{font-family:var(--mono);font-size:10px;letter-spacing:2px;color:#9a8db0;text-align:right}
+.paper-body{font-family:"KaiTi","STKaiti","楷体","Kaiti SC",serif;font-size:18px;line-height:36px;
+  background:repeating-linear-gradient(180deg,transparent 0 35px,rgba(5,140,170,.22) 35px 36px);background-attachment:local;min-height:180px}
+.paper-body .ln{min-height:36px;white-space:pre-wrap;word-break:break-word;opacity:0;transform:translateY(6px);transition:opacity .6s,transform .6s}
+.paper-body .ln.on{opacity:1;transform:none}
+.paper-body .dear{font-size:20px;font-weight:bold}
+.paper-body .indent{text-indent:2em}
+.paper-sign{text-align:right;margin-top:18px;font-family:"KaiTi","STKaiti","楷体",serif;font-size:19px;line-height:1.8;opacity:0;transition:opacity 1s}
+.paper-sign.on{opacity:1}
+.paper-sign small{display:block;font-family:var(--mono);font-size:11px;color:#9a8db0;letter-spacing:2px}
+.letter-close{position:absolute;bottom:calc(16px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);opacity:0;transition:opacity .5s .4s;pointer-events:none}
+.letter-view.full .letter-close{opacity:1;pointer-events:auto}
+
+/* ---------- editor ---------- */
+#editor{justify-content:flex-start;overflow-y:auto;padding-top:30px;padding-bottom:50px}
+.ed{width:100%;max-width:480px;margin:auto;display:flex;flex-direction:column;gap:14px;padding:22px 18px;background:rgba(11,0,20,.88);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(5,217,232,.35);user-select:text;-webkit-user-select:text}
+.ed h2{font-family:var(--mono);color:var(--pink);letter-spacing:3px;text-shadow:0 0 10px var(--pink)}
+.ed p{font-size:12px;color:#b8b0e6;line-height:1.7}
+.ed label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--cyan);letter-spacing:1px}
+.ed input,.ed textarea,.ed select{font:15px var(--sans);color:#fff;background:#120526;border:1px solid rgba(5,217,232,.45);padding:10px 12px;outline:none;resize:vertical}
+.ed input[type=file]{padding:8px;font-size:13px;cursor:pointer}
+.ed input[type=range]{padding:0;height:6px;accent-color:var(--pink);border:none;background:rgba(5,217,232,.25)}
+.ed input:focus,.ed textarea:focus,.ed select:focus{border-color:var(--pink);box-shadow:0 0 12px rgba(255,42,109,.4)}
+.photo-box{display:flex;flex-direction:column;gap:10px;padding:12px;background:rgba(5,217,232,.05);border:1px dashed rgba(5,217,232,.45)}
+.photo-ctrl{display:flex;flex-direction:column;gap:10px}
+.photo-prev{display:none;position:relative;width:100%;height:140px;border-radius:6px;overflow:hidden;border:1px solid rgba(255,42,109,.5);background:#090014}
+.photo-prev.on{display:block}
+.photo-prev img{width:100%;height:100%;object-fit:cover;object-position:50% 35%;filter:contrast(1.15) saturate(.8) brightness(.82)}
+.photo-prev::after{content:"";position:absolute;inset:0;background:linear-gradient(135deg,rgba(5,217,232,.25),rgba(255,42,109,.3),rgba(11,0,20,.85));pointer-events:none}
+.photo-meta{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#7dffcf;font-family:var(--mono)}
+.mini-btn{padding:4px 10px;font-size:11px;border:1px solid var(--pink);background:rgba(255,42,109,.12);color:var(--pink)}
+.mini-btn:hover{background:var(--pink);color:#fff}
+.ed-sep{height:1px;background:linear-gradient(90deg,transparent,rgba(5,217,232,.45),transparent);margin:4px 0}
+#e-out{font-family:var(--mono);font-size:12px;color:#7dffcf}
+.code-box{display:flex;flex-direction:column;gap:8px;padding:12px;background:rgba(255,42,109,.08);border:1px solid rgba(255,42,109,.5)}
+.code-row{display:flex;gap:8px}.code-row input{flex:1;min-width:0;text-transform:uppercase;font-family:var(--mono);letter-spacing:2px}
+.code-st{font-family:var(--mono);font-size:12px;color:#7dffcf}
+.code-st.err{color:#ff7aa6}
+.pub-res{display:none;flex-direction:column;align-items:center;gap:14px;padding:18px 14px;background:rgba(5,217,232,.08);border:1.5px solid var(--cyan);text-align:center}
+.pub-res.on{display:flex}
+.pub-res h3{font-family:var(--mono);color:#7dffcf;letter-spacing:2px;font-size:16px}
+.pub-url{width:100%;font-family:var(--mono);font-size:12px;color:#fff;background:#0b0014;border:1px solid rgba(5,217,232,.5);padding:10px;word-break:break-all;text-align:center}
+.poster-cv{position:static;display:block;width:100%;max-width:300px;height:auto;border-radius:10px;border:1px solid rgba(255,42,109,.55);box-shadow:0 10px 30px rgba(0,0,0,.6)}
+#admin{justify-content:flex-start;overflow-y:auto;padding-top:30px;padding-bottom:50px}
+.a-list{display:flex;flex-direction:column;gap:8px;max-height:320px;overflow-y:auto}
+.a-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;background:rgba(255,255,255,.04);border:1px solid rgba(5,217,232,.25);font-family:var(--mono);font-size:12px}
+.a-item.used{opacity:.65;border-color:rgba(255,42,109,.3)}
+.a-badge{padding:2px 6px;font-size:10px;border-radius:3px;background:rgba(61,255,154,.15);color:#7dffcf}
+.a-item.used .a-badge{background:rgba(255,42,109,.2);color:#ff7aa6}
+.a-item a{color:var(--cyan);text-decoration:underline}
+.load-tip{font-family:var(--mono);font-size:13px;letter-spacing:2px;color:var(--cyan);text-shadow:0 0 8px var(--cyan)}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<canvas id="city"></canvas>
+<canvas id="fx"></canvas>
+<div class="vignette"></div><div class="scanlines"></div><div class="flash" id="flash"></div>
+<button class="music-btn" id="musicBtn" title="音乐">♪</button>
+<button class="back-edit" id="backEdit">← 返回编辑</button>
+
+<!-- 0. 接入 -->
+<section id="s-start" class="stage">
+  <div class="sig-box">
+    <div class="tag">⚠ INCOMING TRANSMISSION</div>
+    <div class="sig-title glitch" data-text="加密信号">加密信号</div>
+    <p class="sub">来自 <b id="fromName"></b> 的私人频道</p>
+    <div class="radar"></div>
+    <button id="btnStart" class="neon-btn">▶ 接入信号</button>
+    <p class="hint">建议打开声音 · 戴上耳机</p>
+  </div>
+</section>
+
+<!-- 1. 破译 -->
+<section id="s-boot" class="stage">
+  <pre id="term"></pre>
+  <div class="progress"><i id="bar"></i></div>
+</section>
+
+<!-- 2. 蛋糕 -->
+<section id="s-main" class="stage">
+  <div class="hud"><span>NEO-CITY // NIGHT</span><span id="clock">--:--:--</span></div>
+  <h1 class="hb glitch" data-text="HAPPY BIRTHDAY">HAPPY BIRTHDAY</h1>
+  <span class="name" id="toName"></span>
+  <div class="cake">
+    <div class="plate"></div>
+    <div class="tier t1"></div>
+    <div class="tier t2"></div>
+    <div class="candles" id="candles"></div>
+  </div>
+  <div class="blow-dock">
+    <div class="blow-hint" id="blowHint">🎤 许个愿，然后对着屏幕 <b style="color:var(--pink)">吹气</b><small>或者 · 点击蜡烛熄灭它们</small></div>
+    <div class="mic-st" id="micSt">● 正在连接麦克风...</div>
+    <div class="meter"><i id="meter"></i><b id="meterTh"></b></div>
+    <div class="sens-row" id="sensRow"><span>灵敏度</span><button class="sens-btn on" data-s="0.72">高</button><button class="sens-btn" data-s="1.15">中</button><button class="sens-btn" data-s="1.8">低</button></div>
+  </div>
+  <div class="hud bottom"><span>SYS.WISH_PROTOCOL</span><span id="litCount"></span></div>
+</section>
+
+<!-- 3. 结果 -->
+<section id="s-final" class="stage">
+  <div class="final-wrap">
+    <div class="tag ok">✓ WISH UPLOADED // 愿望已加密上传</div>
+
+    <div class="panel">
+      <div class="panel-h"><span>SYSTEM UPGRADE</span><span>系统升级</span></div>
+      <div class="lvl-row"><span id="lvFrom"></span><span class="arrow">➜</span><span id="lvTo"></span></div>
+      <div class="xp"><i id="xp"></i></div>
+      <div class="xp-t"><span>EXP</span><span id="xpT">0 / 365 DAYS</span></div>
+      <div class="perks" id="perks"></div>
+    </div>
+
+    <div class="panel tilt" id="msgCard">
+      <div class="panel-h"><span id="msgHead">MSG://</span><span>DECRYPTED ✓</span></div>
+      <div class="msg" id="msg"></div>
+      <div class="sign" id="sign"></div>
+    </div>
+
+    <div class="env-wrap" id="envWrap">
+      <div class="env-tip">📩 你有一封加密信件 · 点击拆开</div>
+      <div class="envelope">
+        <div class="mini"></div><svg class="pocket" viewBox="0 0 270 170" preserveAspectRatio="none"><path d="M0,0 L135,98 L270,0 L270,170 L0,170 Z" fill="#200942"/><path d="M0,170 L112,82 M270,170 L158,82" stroke="rgba(167,66,255,.55)" stroke-width="1.2" fill="none"/><path d="M0,0 L135,98 L270,0" stroke="#05d9e8" stroke-width="1.5" fill="none" vector-effect="non-scaling-stroke"/></svg><div class="flap"><svg viewBox="0 0 270 106" preserveAspectRatio="none"><path d="M0,0 L270,0 L135,106 Z" fill="#35106b" stroke="#ff2a6d" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg></div><div class="seal">♥</div>
+        <div class="to">TO: <b class="envTo"></b></div><div class="secret">TOP SECRET</div>
+      </div>
+    </div>
+
+    <div class="chip tilt" id="chip">
+      <div class="chip-top">
+        <div class="chip-brand">MEMORY CHIP<b>生日记忆芯片</b></div>
+        <div class="sim"></div>
+      </div>
+      <div class="chip-name" id="chipName"></div>
+      <div class="chip-meta">
+        <span>DATE<b id="chipDate"></b></span>
+        <span>S/N<b id="chipSN"></b></span>
+        <div class="barcode" id="barcode"></div>
+      </div>
+    </div>
+    <div class="chip-hint" id="chipHint">// 截图保存你的记忆芯片</div>
+
+    <div class="panel egg" id="egg">
+      <div class="panel-h"><span>★ HIDDEN FILE UNLOCKED</span><span>隐藏文件</span></div>
+      <div class="msg" id="eggMsg" style="min-height:0"></div>
+    </div>
+
+    <div class="btns">
+      <button class="neon-btn" id="btnReplay">↻ 再许一次愿</button>
+      <button class="neon-btn pink" id="btnFire">✦ 放烟花</button>
+    </div>
+  </div>
+</section>
+
+<!-- 信件阅读层 -->
+<div class="letter-view" id="letterView">
+  <div class="envelope">
+    <div class="mini"></div><svg class="pocket" viewBox="0 0 270 170" preserveAspectRatio="none"><path d="M0,0 L135,98 L270,0 L270,170 L0,170 Z" fill="#200942"/><path d="M0,170 L112,82 M270,170 L158,82" stroke="rgba(167,66,255,.55)" stroke-width="1.2" fill="none"/><path d="M0,0 L135,98 L270,0" stroke="#05d9e8" stroke-width="1.5" fill="none" vector-effect="non-scaling-stroke"/></svg><div class="flap"><svg viewBox="0 0 270 106" preserveAspectRatio="none"><path d="M0,0 L270,0 L135,106 Z" fill="#35106b" stroke="#ff2a6d" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg></div><div class="seal">♥</div>
+    <div class="to">TO: <b class="envTo"></b></div><div class="secret">TOP SECRET</div>
+  </div>
+  <div class="paper">
+    <div class="paper-scroll" id="paperScroll">
+      <div class="paper-head">
+        <div style="display:flex">
+          <div class="stamp"><div><b>♥</b>NEO<br>POST</div></div>
+          <div class="postmark">NEO-CITY<b id="pmDate"></b>BIRTHDAY</div>
+        </div>
+        <div class="paper-meta">PRIVATE LETTER<br>仅限本人拆阅</div>
+      </div>
+      <div class="paper-body" id="paperBody"></div>
+      <div class="paper-sign" id="paperSign"></div>
+    </div>
+  </div>
+  <button class="neon-btn letter-close" id="letterClose">收起信件 ✕</button>
+</div>
+
+<!-- 编辑器 / 买家自助制作页（?make / ?code=XXXX / ?edit 打开） -->
+<section id="editor" class="stage">
+  <div class="ed">
+    <h2 id="edTitle">// 贺卡定制工坊</h2>
+    <p id="edDesc">填写寿星信息、编辑亲笔信、上传背景照片 → 点击生成专属链接，直接发微信即可打开。</p>
+
+    <div class="code-box" id="codeBox" style="display:none">
+      <label>兑换码 / 卡密（小红书自动发货获取）
+        <div class="code-row">
+          <input id="e-code" placeholder="例：NC-XXXX-XXXX" maxlength="20">
+          <button type="button" class="neon-btn" id="e-verify" style="padding:8px 14px;font-size:12px">验证</button>
+        </div>
+      </label>
+      <div class="code-st" id="codeSt">请输入兑换码，验证通过后即可在线生成专属链接</div>
+    </div>
+
+    <label>寿星名字<input id="e-to" maxlength="12" placeholder="例：小林"></label>
+    <label>送礼人署名<input id="e-from" maxlength="20" placeholder="例：永远的好朋友"></label>
+    <label>年龄（可选，用于「等级提升」动画）<input id="e-age" type="number" min="1" max="150" placeholder="例：25"></label>
+    <label>生日日期（可选，默认当天）<input id="e-date" placeholder="例：2026.12.05"></label>
+    <label>祝福留言（短，结尾页逐字打出）<textarea id="e-msg" rows="4" placeholder="想说的话，可以换行"></textarea></label>
+    <label>信件称呼（可选，默认「亲爱的 + 名字：」）<input id="e-dear" maxlength="30" placeholder="例：亲爱的林同学："></label>
+    <label>一封信的正文（可自由编辑，留空则不出现信封）<span id="e-count" style="color:#b8b0e6;font-size:12px"></span><textarea id="e-letter" rows="10" placeholder="想对 TA 说的长长的话，空一行就是新的一段"></textarea></label>
+    <label>隐藏彩蛋（可选，连点记忆芯片 5 次解锁）<textarea id="e-egg" rows="2" placeholder="例：其实礼物藏在你书桌第二个抽屉里"></textarea></label>
+
+    <div class="photo-box">
+      <label>上传背景照片（自动赛博调色 + 边缘羽化融入夜空）
+        <input id="e-photo" type="file" accept="image/*">
+      </label>
+      <div class="photo-prev" id="e-photo-prev"><img id="e-photo-img" alt="预览"></div>
+      <div class="photo-meta"><span id="e-photo-info">未上传照片（使用默认赛博夜空）</span><button type="button" class="mini-btn" id="e-photo-del" style="display:none">清除照片</button></div>
+      <div class="photo-ctrl">
+        <label>融合风格
+          <select id="e-photoMode">
+            <option value="holo">赛博全息投影（最无违和感）</option>
+            <option value="soft">霓虹氛围柔光（保留原色）</option>
+          </select>
+        </label>
+        <label>背景融入度 <span id="e-alpha-val" style="color:var(--pink);font-family:var(--mono)">62%</span>
+          <input id="e-photoAlpha" type="range" min="25" max="90" value="62">
+        </label>
+      </div>
+    </div>
+
+    <div class="btns" id="buyerBtns" style="display:none">
+      <button class="neon-btn pink" id="e-publish">🚀 生成手机专属链接</button>
+      <button class="neon-btn" id="e-prev">▶ 实时预览</button>
+    </div>
+
+    <div class="pub-res" id="pubRes">
+      <h3>✓ 专属贺卡已上线！</h3>
+      <p>直接复制下方链接发到微信，或保存赛博二维码海报送给 TA（苹果/安卓手机均可直接打开并吹蜡烛）：</p>
+      <div class="pub-url" id="pubUrl"></div>
+      <div class="btns">
+        <button class="neon-btn pink" id="pubCopy">复制专属链接</button>
+        <button class="neon-btn" id="pubOpen">▶ 打开成品</button>
+      </div>
+      <canvas class="poster-cv" id="posterCv" width="600" height="860"></canvas>
+      <div class="btns"><button class="neon-btn" id="pubSaveQr">⬇ 保存赛博二维码海报</button></div>
+    </div>
+
+    <div id="sellerTools">
+      <div class="btns">
+        <button class="neon-btn pink" id="e-export">⬇ 导出独立贺卡 (.html)</button>
+        <button class="neon-btn" id="e-prev2">▶ 实时预览</button>
+      </div>
+      <div class="ed-sep" style="margin:14px 0"></div>
+      <div class="btns">
+        <button class="neon-btn" id="e-gen">生成纯文字链接</button>
+        <button class="neon-btn" id="e-copy">复制链接</button>
+      </div>
+      <textarea id="e-out" rows="3" readonly style="margin-top:10px" placeholder="纯文字专属链接会出现在这里（含照片请用「买家自助模式 ?make」或「导出独立贺卡」）"></textarea>
+    </div>
+  </div>
+</section>
+
+<!-- 卖家卡密后台（?admin 打开） -->
+<section id="admin" class="stage">
+  <div class="ed">
+    <h2>// 卡密自动发货后台</h2>
+    <p>批量生成一次性兑换码，复制到小红书/闲鱼自动发货。买家凭码自助填信、传照片，自动生成手机秒开链接与二维码海报。</p>
+    <label>管理员密码（本地默认 admin123，Vercel 在环境变量 ADMIN_KEY 设置）
+      <div class="code-row">
+        <input id="a-key" type="password" placeholder="输入管理员密码">
+        <button type="button" class="neon-btn" id="a-login" style="padding:8px 14px;font-size:12px">登录</button>
+      </div>
+    </label>
+    <div id="a-status" class="code-st"></div>
+
+    <div id="a-panel" style="display:none;flex-direction:column;gap:14px">
+      <div class="ed-sep"></div>
+      <div class="code-row">
+        <label style="flex:1">生成数量<input id="a-count" type="number" min="1" max="50" value="10"></label>
+        <label style="flex:2">批次备注（可选）<input id="a-note" placeholder="例：小红书首批"></label>
+      </div>
+      <div class="btns">
+        <button class="neon-btn pink" id="a-gen">⚡ 批量生成卡密</button>
+        <button class="neon-btn" id="a-refresh">↻ 刷新列表</button>
+      </div>
+      <label>自动发货文案（每行一单，直接粘贴进小红书自动发货）
+        <textarea id="a-export" rows="6" readonly placeholder="点击上方「批量生成卡密」后自动出现"></textarea>
+      </label>
+      <div class="btns">
+        <button class="neon-btn" id="a-copy-links">复制带链接发货文案</button>
+        <button class="neon-btn" id="a-copy-raw">仅复制卡密</button>
+      </div>
+      <div class="ed-sep"></div>
+      <div style="font-size:13px;color:var(--cyan)" id="a-summary">卡密列表</div>
+      <div class="a-list" id="a-list"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 云端加载提示 -->
+<section id="s-load" class="stage">
+  <div class="load-tip" id="loadTip">// 正在解密云端信号...</div>
+</section>
+
+<script id="baked" type="application/json">{}</script>
+<script>
+(() => {
+const $ = s => document.querySelector(s);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+
+/* ================= 数据 ================= */
+const b64e = s => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const b64d = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return decodeURIComponent(escape(atob(s))); };
+const today = () => { const t = new Date(); return `${t.getFullYear()}.${String(t.getMonth() + 1).padStart(2, '0')}.${String(t.getDate()).padStart(2, '0')}`; };
+
+const D = {
+  to: '小林', from: '你的老朋友', age: '25', date: '', egg: '',
+  msg: '生日快乐！\n在这座永远不会熄灯的城市里，\n你是我见过最亮的那盏霓虹。\n\n新的一岁，愿你代码无 bug，\n钱包常满格，烦恼全部 404。\n\n不管世界怎么升级，\n我们的友谊永远不会过期。',
+  dear: '',
+  letter: '写这封信的时候，窗外正在下雨，我突然想起我们认识的那一年。\n那时候我们都还不太会照顾自己，熬夜、迷茫、为一点小事难过好几天，但好像只要有你在，再糟糕的日子也能笑着过去。\n\n这一年你辛苦了。我看到你一个人扛下了很多事，也看到你在没人注意的地方，悄悄变得更好。我想告诉你：你真的很棒，比你以为的还要棒。\n\n新的一岁，不用急着长大，也不用总是那么懂事。累了就停下来，想哭就哭，想吃什么就去吃。世界很大，但你永远有一个可以回来的地方。\n\n希望明年的今天，我还能站在你身边，给你点燃蜡烛。\n\n生日快乐，一直都是。',
+  photo: '', photoMode: 'holo', photoAlpha: .62
+};
+const KEYS = ['to', 'from', 'age', 'date', 'msg', 'egg', 'dear', 'letter'];
+const bakedEl = $('#baked');
+if (bakedEl && bakedEl.textContent.trim().length > 2) {
+  try {
+    const b = JSON.parse(bakedEl.textContent);
+    if (b && Object.keys(b).length) { D.age = D.msg = D.letter = D.egg = D.dear = D.photo = ''; Object.assign(D, b); }
+  } catch (e) {}
+}
+const q = new URLSearchParams(location.search);
+if (q.get('d')) { try { D.age = D.msg = D.letter = ''; Object.assign(D, JSON.parse(b64d(q.get('d')))); } catch (e) {} }
+KEYS.forEach(k => { if (q.get(k)) D[k] = q.get(k); });
+if (!D.date) D.date = today();
+const age = parseInt(D.age, 10);
+
+// 根据名字生成稳定的序列号
+let h = 2166136261; for (const c of D.to + D.date) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); }
+h >>>= 0;
+const SN = 'NC-' + h.toString(16).toUpperCase().padStart(8, '0').replace(/(.{4})/, '$1-');
+
+/* ================= 声音（纯合成，无需音频文件） ================= */
+let AC, master, musicBus, musicOn = true, arpTimer = null, melodyPlaying = false;
+const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+function initAudio() {
+  if (AC) return;
+  try {
+    AC = new (window.AudioContext || window.webkitAudioContext)();
+    master = AC.createGain(); master.gain.value = .6; master.connect(AC.destination);
+    musicBus = AC.createGain(); musicBus.gain.value = .55;
+    const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1800; lp.Q.value = 6;
+    const dl = AC.createDelay(); dl.delayTime.value = .27; const fb = AC.createGain(); fb.gain.value = .32;
+    musicBus.connect(lp); lp.connect(master); lp.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(master);
+  } catch (e) {}
+}
+function tone(f, d = .08, type = 'square', v = .05, when = 0, dest) {
+  if (!AC) return;
+  const t = AC.currentTime + when, o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .005); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+  o.connect(g); g.connect(dest || master); o.start(t); o.stop(t + d + .05);
+}
+const sfx = {
+  key: () => tone(rnd(1400, 2200), .025, 'square', .012),
+  ok: () => { tone(880, .08, 'square', .03); tone(1320, .12, 'square', .03, .08); },
+  blow: () => { if (!AC) return; const n = AC.createBufferSource(), b = AC.createBuffer(1, AC.sampleRate * .4, AC.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+    const f = AC.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 900; const g = AC.createGain(); g.gain.value = .25;
+    n.buffer = b; n.connect(f); f.connect(g); g.connect(master); n.start(); tone(220, .3, 'sine', .05); },
+  boom: () => { tone(rnd(60, 90), .5, 'sine', .25); tone(rnd(1800, 2600), .15, 'triangle', .02, .02); },
+  up: () => { [0, 4, 7, 12, 16, 19, 24].forEach((s, i) => tone(mtof(72 + s), .18, 'square', .03, i * .06)); }
+};
+// 背景合成器琶音 Am - F - C - G
+const PROG = [[57, 60, 64, 69], [53, 57, 60, 65], [48, 52, 55, 60], [55, 59, 62, 67]], BASS = [33, 29, 36, 31], PAT = [0, 1, 2, 3, 2, 1, 2, 3];
+let step = 0;
+function startArp() {
+  if (arpTimer || !AC) return;
+  arpTimer = setInterval(() => {
+    if (!musicOn || melodyPlaying) { step++; return; }
+    const bar = Math.floor(step / 16) % 4, s = step % 16, ch = PROG[bar];
+    tone(mtof(ch[PAT[s % 8]] + (s >= 8 ? 12 : 0)), .22, 'sawtooth', .035, 0, musicBus);
+    if (s % 4 === 0) tone(mtof(BASS[bar]), .45, 'triangle', .14, 0, musicBus);
+    step++;
+  }, 135);
+}
+function playHappyBirthday() {
+  if (!AC || !musicOn) return 0;
+  const N = [67, 67, 69, 67, 72, 71, 67, 67, 69, 67, 74, 72, 67, 67, 79, 76, 72, 71, 69, 77, 77, 76, 72, 74, 72];
+  const L = [.75, .25, 1, 1, 1, 2, .75, .25, 1, 1, 1, 2, .75, .25, 1, 1, 1, 1, 2, .75, .25, 1, 1, 1, 3];
+  const B = .42; let t = 0; melodyPlaying = true;
+  N.forEach((n, i) => { const d = L[i] * B; tone(mtof(n), d * .95, 'square', .045, t, musicBus); tone(mtof(n + 12), d * .9, 'triangle', .03, t, musicBus); t += d; });
+  setTimeout(() => melodyPlaying = false, t * 1000 + 300);
+  return t;
+}
+const mBtn = $('#musicBtn');
+mBtn.onclick = () => { musicOn = !musicOn; mBtn.classList.toggle('off', !musicOn); };
+
+/* ================= 3D 赛博夜之城（WebGL 光影 + 多层巨构建筑） ================= */
+const glC = $('#gl'), city = $('#city'), cx = city.getContext('2d'), fx = $('#fx'), fc = fx.getContext('2d');
+let W, H, DPR, layers = [], signs = [], drops = [], bokeh = [], cars = [], t0 = performance.now();
+let lookX = 0, lookY = 0, tLookX = 0, tLookY = 0;
+const NEON = ['#ff2a6d', '#05d9e8', '#f9f002', '#a742ff'];
+
+// --- WebGL 实时渲染层：体积雾天空 + 全息落日 + 扫射探照灯 + 3D 透视湿滑霓虹地面 ---
+let gl, glProg, uRes, uTime, uLook, hasGL = false;
+(function initGL() {
+  try {
+    gl = glC.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'high-performance' });
+    if (!gl) return;
+    const vsSrc = `attribute vec2 p;void main(){gl_Position=vec4(p,0.0,1.0);}`;
+    const fsSrc = `
+      precision highp float;
+      uniform vec2 uRes;
+      uniform float uTime;
+      uniform vec2 uLook;
+      float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453123);}
+      float noise(vec2 p){
+        vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
+        return mix(mix(hash(i),hash(i+vec2(1.0,0.0)),f.x),mix(hash(i+vec2(0.0,1.0)),hash(i+vec2(1.0,1.0)),f.x),f.y);
+      }
+      float fbm(vec2 p){
+        float v=0.0,a=0.5;
+        for(int i=0;i<4;i++){v+=a*noise(p);p=p*2.03+vec2(1.7,9.2);a*=0.5;}
+        return v;
+      }
+      void main(){
+        vec2 uv=gl_FragCoord.xy/uRes;
+        float asp=uRes.x/uRes.y;
+        vec2 p=(uv-0.5)*vec2(asp,1.0);
+        float hor=0.29+uLook.y*0.025;
+        float t=uTime;
+        vec3 col=vec3(0.02,0.0,0.06);
+
+        if(uv.y>=hor){
+          // 体积感赛博夜空 + 霓虹光污染云层
+          float sy=(uv.y-hor)/(1.0-hor);
+          col=mix(vec3(0.28,0.04,0.28),vec3(0.03,0.005,0.09),pow(sy,0.55));
+          col+=vec3(0.01,0.12,0.22)*exp(-sy*3.2)*0.6;
+          vec2 cuv=vec2(p.x*1.6+t*0.02-uLook.x*0.08,sy*3.0);
+          float cl=fbm(cuv);
+          float cl2=fbm(cuv*1.9-vec2(t*0.035,0.0));
+          col+=mix(vec3(0.95,0.14,0.45),vec3(0.04,0.75,0.92),cl2)*smoothstep(0.35,0.88,cl)*exp(-sy*1.9)*0.34;
+          // 远处星点
+          vec2 sg=floor(uv*vec2(180.0*asp,180.0));
+          float st=hash(sg);
+          if(st>0.994&&sy>0.28){
+            float tw=0.5+0.5*sin(t*3.0+st*90.0);
+            col+=vec3(0.7,0.9,1.0)*tw*smoothstep(0.28,0.7,sy)*0.65;
+          }
+          // 巨型全息落日 + 大气辉光
+          vec2 sunP=vec2(0.31*asp-uLook.x*0.06,0.35-uLook.y*0.03);
+          float sr=min(asp,1.0)*0.11;
+          float sd=length(p-sunP);
+          col+=vec3(1.0,0.16,0.45)*exp(-sd*4.5)*0.45;
+          col+=vec3(1.0,0.65,0.15)*exp(-sd*11.0)*0.42;
+          if(sd<sr){
+            float gy=clamp((p.y-sunP.y+sr)/(2.0*sr),0.0,1.0);
+            vec3 scol=mix(vec3(1.0,0.12,0.46),vec3(1.0,0.95,0.12),gy);
+            float band=sin((p.y-sunP.y)*140.0-t*2.8);
+            float cut=smoothstep(0.55,0.08,gy)*smoothstep(-0.2,0.35,band);
+            col=mix(scol,col*0.45,cut*0.82);
+          }
+          // 体积探照灯（银翼杀手风格）
+          for(int i=0;i<3;i++){
+            float fi=float(i);
+            float bx=(fi-1.0)*0.42*asp-uLook.x*0.05;
+            float ang=sin(t*(0.28+fi*0.11)+fi*2.1)*0.42+(fi-1.0)*0.18;
+            vec2 o=vec2(bx,hor-0.5);
+            vec2 d=p-o;
+            vec2 dir=vec2(sin(ang),cos(ang));
+            float proj=max(dot(d,dir),0.0);
+            float perp=abs(d.x*dir.y-d.y*dir.x);
+            float beam=exp(-perp/(0.012+proj*0.11))*exp(-proj*1.4)*smoothstep(0.0,0.08,proj);
+            vec3 bcol=i==1?vec3(1.0,0.18,0.52):vec3(0.05,0.85,0.98);
+            col+=bcol*beam*0.26;
+          }
+          // 地平线强霓虹雾
+          col+=vec3(0.95,0.15,0.52)*exp(-abs(uv.y-hor)*22.0)*0.55;
+        } else {
+          // 3D 透视无限延伸的湿滑赛博高速/反射网格地面
+          float dy=max(hor-uv.y,0.0025);
+          float z=0.22/dy;
+          float x=(p.x-uLook.x*0.08)*z;
+          float zMove=z+t*2.6;
+          // 湿滑雨面波纹扰动
+          float rip=sin(x*14.0+t*3.0)*cos(zMove*6.0-t*2.0)*0.03;
+          vec2 gp=vec2(x*1.35+rip,zMove*0.95);
+          vec2 gf=abs(fract(gp-0.5)-0.5);
+          float lw=clamp(0.015+z*0.008,0.018,0.18);
+          float gx=1.0-smoothstep(0.0,lw,gf.x);
+          float gz=1.0-smoothstep(0.0,lw*1.2,gf.y);
+          float grid=max(gx,gz);
+          float fog=exp(-z*0.055);
+          // 基底湿路面反光
+          vec3 road=vec3(0.03,0.008,0.09);
+          float lane=exp(-abs(x)*2.4)*0.35+exp(-abs(abs(x)-1.8)*4.0)*0.22;
+          float pulse=0.5+0.5*sin(z*1.4-t*6.0);
+          col=road+vec3(0.04,0.88,0.96)*grid*fog*0.75;
+          col+=vec3(1.0,0.18,0.52)*lane*fog*(0.45+0.55*pulse);
+          // 湿路面上的落日 & 城市霓虹倒影
+          float sunRef=exp(-abs(p.x-0.31*asp+rip*2.0)*5.5)*exp(-dy*6.0);
+          col+=vec3(1.0,0.28,0.55)*sunRef*0.55;
+          float cityRef=fbm(vec2(p.x*16.0,dy*24.0+t*0.6));
+          col+=mix(vec3(0.05,0.85,0.98),vec3(1.0,0.18,0.55),cityRef)*smoothstep(0.45,0.85,cityRef)*exp(-dy*4.5)*0.32;
+          // 地平线融合辉光
+          col+=vec3(0.95,0.15,0.52)*exp(-dy*24.0)*0.65;
+        }
+        // 轻微电影胶片色阶 & 暗角
+        col=pow(max(col,0.0),vec3(0.95));
+        gl_FragColor=vec4(col,1.0);
+      }`;
+    const sh = (type, src) => {
+      const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+      return s;
+    };
+    glProg = gl.createProgram();
+    gl.attachShader(glProg, sh(gl.VERTEX_SHADER, vsSrc));
+    gl.attachShader(glProg, sh(gl.FRAGMENT_SHADER, fsSrc));
+    gl.linkProgram(glProg);
+    if (!gl.getProgramParameter(glProg, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(glProg));
+    gl.useProgram(glProg);
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(glProg, 'p');
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    uRes = gl.getUniformLocation(glProg, 'uRes');
+    uTime = gl.getUniformLocation(glProg, 'uTime');
+    uLook = gl.getUniformLocation(glProg, 'uLook');
+    hasGL = true;
+  } catch (e) { hasGL = false; }
+})();
+
+const SIGN_TEXTS = ['夜之城', 'NEO', '2077', '未来', '祝', 'CYBER', 'HBD', '✦'];
+function makeLayer(depth) {
+  const c = document.createElement('canvas'); c.width = W * DPR; c.height = H * DPR;
+  const g = c.getContext('2d'); g.scale(DPR, DPR);
+  const baseY = H * 0.72; // 建筑落在 3D 湿滑地面的地平线处
+  const shade = ['#14082c', '#0e0522', '#070212'][depth];
+  const rim = ['rgba(167,66,255,.35)', 'rgba(5,217,232,.45)', 'rgba(255,42,109,.55)'][depth];
+  const maxH = [.48, .38, .26][depth], winA = [.32, .52, .78][depth];
+  let x = 0;
+  const layerSigns = [];
+  while (x < W) {
+    const bw = rnd(34, 88) * (1 + depth * .22), bh = rnd(.12, maxH) * H, y = baseY - bh;
+    // 建筑轮廓：金字塔巨构 / 阶梯塔楼 / 常规摩天楼
+    const kind = Math.random();
+    g.fillStyle = shade;
+    if (depth === 0 && kind < .22) {
+      // 泰瑞尔风倾斜金字塔巨构
+      g.beginPath(); g.moveTo(x - 10, baseY); g.lineTo(x + bw * .22, y); g.lineTo(x + bw * .78, y); g.lineTo(x + bw + 10, baseY); g.closePath(); g.fill();
+      g.strokeStyle = rim; g.lineWidth = 1; g.stroke();
+    } else if (kind < .52) {
+      // 阶梯赛博塔楼
+      g.fillRect(x, y + bh * .16, bw, bh * .84);
+      g.fillRect(x + bw * .14, y, bw * .72, bh * .18);
+      g.fillStyle = rim; g.fillRect(x, y + bh * .16, bw, 1.5); g.fillRect(x + bw * .14, y, bw * .72, 1.5);
+    } else {
+      g.fillRect(x, y, bw, bh);
+      g.fillStyle = rim; g.fillRect(x, y, bw, 1.5); g.fillRect(x, y, 1, bh * .5);
+    }
+    // 屋顶天线 + 航空警示灯
+    if (Math.random() < .42) {
+      const ax = x + bw * rnd(.35, .65), ah = rnd(18, 52);
+      g.fillStyle = '#251042'; g.fillRect(ax - 1, y - ah, 2, ah);
+      g.shadowColor = '#ff2a6d'; g.shadowBlur = 10; g.fillStyle = '#ff2a6d';
+      g.beginPath(); g.arc(ax, y - ah, 2.2, 0, 7); g.fill(); g.shadowBlur = 0;
+    }
+    // 玻璃幕墙与霓虹灯带窗户
+    const ww = 2.5 + depth, gap = 4 + depth * 1.8;
+    const stripStyle = Math.random() < .35;
+    for (let wy = y + 10; wy < baseY - 8; wy += ww + gap) {
+      if (stripStyle && Math.random() < .32) {
+        g.globalAlpha = winA * rnd(.25, .75);
+        g.fillStyle = Math.random() < .6 ? '#05d9e8' : '#ffd27a';
+        g.fillRect(x + 6, wy, bw - 12, Math.max(1.5, ww * .6));
+      } else {
+        for (let wx = x + 6; wx < x + bw - 6; wx += ww + gap) {
+          if (Math.random() < .34) {
+            g.globalAlpha = winA * rnd(.25, 1);
+            g.fillStyle = Math.random() < .62 ? '#ffd27a' : pick(NEON);
+            g.fillRect(wx, wy, ww, ww + .8);
+          }
+        }
+      }
+    }
+    g.globalAlpha = 1;
+    // 空中连廊（中近景）
+    if (depth > 0 && Math.random() < .18 && x + bw + 32 < W) {
+      const by = y + bh * rnd(.35, .65);
+      g.fillStyle = shade; g.fillRect(x + bw, by, 28, 7);
+      g.fillStyle = 'rgba(5,217,232,.5)'; g.fillRect(x + bw, by + 2, 28, 1.5);
+    }
+    // 记录动态全息招牌位置（中近景）
+    if (depth >= 1 && Math.random() < .32) {
+      layerSigns.push({
+        x: x + rnd(6, Math.max(8, bw - 22)), y: y + rnd(12, Math.max(16, bh * .42)),
+        w: 18, h: rnd(44, 78), col: pick(NEON), txt: pick(SIGN_TEXTS), ph: rnd(0, 100)
+      });
+    }
+    x += bw + rnd(2, 10);
+  }
+  signs[depth] = layerSigns;
+  return c;
+}
+/* ================= 自定义照片赛博融合背景 ================= */
+let photoImg = null, photoLayer = null;
+function buildPhotoLayer() {
+  if (!photoImg || !W || !H) { photoLayer = null; return; }
+  const ph = Math.round(H * .8);
+  const c = document.createElement('canvas'); c.width = W * DPR; c.height = ph * DPR;
+  const g = c.getContext('2d'); g.scale(DPR, DPR);
+  // 居中裁切（焦点偏上 36%，避免切掉人像头部）
+  const ir = photoImg.width / photoImg.height, cr = W / ph;
+  let dw = W, dh = ph, dx = 0, dy = 0;
+  if (ir > cr) { dw = ph * ir; dx = (W - dw) / 2; }
+  else { dh = W / ir; dy = (ph - dh) * .36; }
+  const isSoft = D.photoMode === 'soft';
+  g.save();
+  try { g.filter = isSoft ? 'contrast(1.08) saturate(0.92) brightness(0.78)' : 'contrast(1.22) saturate(0.68) brightness(0.84)'; } catch (e) {}
+  g.drawImage(photoImg, dx, dy, dw, dh);
+  g.restore();
+  // 赛博色彩分级：暗部深紫蓝 + 青粉霓虹环境光染色
+  g.globalCompositeOperation = 'color';
+  const cg = g.createLinearGradient(0, 0, W, ph);
+  if (isSoft) {
+    cg.addColorStop(0, 'rgba(30,12,64,.42)'); cg.addColorStop(.55, 'rgba(130,24,100,.24)'); cg.addColorStop(1, 'rgba(14,48,88,.45)');
+  } else {
+    cg.addColorStop(0, 'rgba(5,217,232,.55)'); cg.addColorStop(.5, 'rgba(140,42,255,.45)'); cg.addColorStop(1, 'rgba(255,42,109,.62)');
+  }
+  g.fillStyle = cg; g.fillRect(0, 0, W, ph);
+  // 叠一层轻暗紫影调，保证任何亮底/白底照片都能瞬间沉入夜色
+  g.globalCompositeOperation = 'multiply';
+  g.fillStyle = isSoft ? 'rgba(185,155,220,.88)' : 'rgba(170,130,225,.82)';
+  g.fillRect(0, 0, W, ph);
+  // 赛博全息扫描微纹
+  if (!isSoft) {
+    g.globalCompositeOperation = 'source-over';
+    g.fillStyle = 'rgba(5,217,232,.06)';
+    for (let y = 0; y < ph; y += 4) g.fillRect(0, y, W, 1);
+  }
+  // 边缘与地平线无缝羽化遮罩（自然消融进高楼与地平线霓虹雾）
+  g.globalCompositeOperation = 'destination-in';
+  const vg = g.createLinearGradient(0, 0, 0, ph);
+  vg.addColorStop(0, 'rgba(0,0,0,.35)'); vg.addColorStop(.14, 'rgba(0,0,0,1)');
+  vg.addColorStop(.56, 'rgba(0,0,0,.92)'); vg.addColorStop(.86, 'rgba(0,0,0,.22)'); vg.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = vg; g.fillRect(0, 0, W, ph);
+  const hg = g.createRadialGradient(W / 2, ph * .4, Math.min(W, ph) * .2, W / 2, ph * .4, Math.max(W, ph) * .72);
+  hg.addColorStop(0, 'rgba(0,0,0,1)'); hg.addColorStop(.78, 'rgba(0,0,0,.85)'); hg.addColorStop(1, 'rgba(0,0,0,.18)');
+  g.fillStyle = hg; g.fillRect(0, 0, W, ph);
+  photoLayer = c;
+}
+function loadPhoto(src) {
+  if (!src) { photoImg = null; photoLayer = null; return; }
+  const img = new Image();
+  img.onload = () => { photoImg = img; buildPhotoLayer(); };
+  img.onerror = () => { photoImg = null; photoLayer = null; };
+  img.src = src;
+}
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
+  [glC, city, fx].forEach(c => { c.width = W * DPR; c.height = H * DPR; });
+  if (hasGL) gl.viewport(0, 0, W * DPR, H * DPR);
+  cx.setTransform(DPR, 0, 0, DPR, 0, 0); fc.setTransform(DPR, 0, 0, DPR, 0, 0);
+  signs = [[], [], []];
+  layers = [0, 1, 2].map(makeLayer);
+  buildPhotoLayer();
+  drops = Array.from({ length: Math.round(W * H / 4800) }, () => ({ x: rnd(0, W), y: rnd(0, H), l: rnd(10, 28), v: rnd(8, 16), a: rnd(.14, .42), c: Math.random() < .25 ? '#ff6fa3' : '#4eeeff' }));
+  bokeh = Array.from({ length: 16 }, () => ({ x: rnd(0, W), y: rnd(H * .15, H * .92), r: rnd(10, 36), vx: rnd(-.25, .25), vy: rnd(-.15, .2), c: pick(NEON), a: rnd(.04, .11) }));
+}
+resize(); loadPhoto(D.photo); addEventListener('resize', () => { clearTimeout(resize.t); resize.t = setTimeout(resize, 200); });
+function drawCity(now) {
+  const t = (now - t0) / 1000;
+  lookX += (tLookX - lookX) * .06;
+  lookY += (tLookY - lookY) * .06;
+  if (hasGL) {
+    gl.uniform2f(uRes, W * DPR, H * DPR);
+    gl.uniform1f(uTime, t);
+    gl.uniform2f(uLook, lookX, lookY);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    cx.clearRect(0, 0, W, H);
+  } else {
+    const sky = cx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, '#07000f'); sky.addColorStop(.55, '#1d0738'); sky.addColorStop(.72, '#4a0d4f'); sky.addColorStop(1, '#120324');
+    cx.fillStyle = sky; cx.fillRect(0, 0, W, H);
+  }
+  // 将上传照片以全息投影/氛围柔光融入高楼背后的夜空（建筑、雨滴与飞车均在照片前景）
+  if (photoLayer) {
+    cx.save();
+    cx.globalCompositeOperation = D.photoMode === 'soft' ? 'source-over' : 'screen';
+    cx.globalAlpha = Number(D.photoAlpha) || .62;
+    cx.drawImage(photoLayer, -lookX * 10, -lookY * 6, W, H * .8);
+    cx.restore();
+  }
+  // 建筑视差 + 动态霓虹招牌 + 飞行汽车流
+  layers.forEach((L, i) => {
+    const sp = [5, 11, 21][i];
+    const par = lookX * [8, 16, 28][i];
+    const off = ((t * sp + par) % W + W) % W;
+    cx.drawImage(L, -off, 0, W, H); cx.drawImage(L, W - off, 0, W, H);
+    // 闪烁全息招牌
+    (signs[i] || []).forEach(s => {
+      const flick = Math.sin(t * 7 + s.ph) > -.86 ? 1 : .25;
+      [-off, W - off].forEach(dx => {
+        const sx = s.x + dx; if (sx < -40 || sx > W + 40) return;
+        cx.save(); cx.globalAlpha = .85 * flick;
+        cx.fillStyle = 'rgba(11,0,20,.78)'; cx.strokeStyle = s.col; cx.lineWidth = 1.4;
+        cx.shadowColor = s.col; cx.shadowBlur = 14;
+        cx.fillRect(sx, s.y, s.w, s.h); cx.strokeRect(sx, s.y, s.w, s.h);
+        cx.fillStyle = s.col; cx.font = 'bold 11px "Microsoft YaHei",monospace'; cx.textAlign = 'center';
+        const chars = [...s.txt];
+        chars.forEach((ch, idx) => cx.fillText(ch, sx + s.w / 2, s.y + 14 + idx * 14));
+        cx.restore();
+      });
+    });
+    if (i === 1) { // 双层飞行器光轨
+      if (Math.random() < .045 && cars.length < 18) {
+        const dir = Math.random() < .5 ? 1 : -1;
+        cars.push({ x: dir > 0 ? -40 : W + 40, y: rnd(H * .28, H * .68), v: dir * rnd(2.8, 6.5), c: dir > 0 ? '#05d9e8' : '#ff2a6d', w: rnd(1.5, 2.8) });
+      }
+      cars.forEach(c => {
+        c.x += c.v;
+        const tail = c.x - c.v * 14;
+        const g = cx.createLinearGradient(c.x, c.y, tail, c.y);
+        g.addColorStop(0, '#fff'); g.addColorStop(.2, c.c); g.addColorStop(1, 'rgba(0,0,0,0)');
+        cx.strokeStyle = g; cx.lineWidth = c.w; cx.beginPath(); cx.moveTo(c.x, c.y); cx.lineTo(tail, c.y); cx.stroke();
+      });
+      cars = cars.filter(c => c.x > -120 && c.x < W + 120);
+    }
+  });
+  // 镜头柔焦霓虹散景（Bokeh）
+  cx.save(); cx.globalCompositeOperation = 'lighter';
+  bokeh.forEach(b => {
+    b.x += b.vx; b.y += b.vy;
+    if (b.x < -50) b.x = W + 50; if (b.x > W + 50) b.x = -50;
+    if (b.y < 0) b.y = H; if (b.y > H) b.y = 0;
+    const g = cx.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r);
+    g.addColorStop(0, b.c); g.addColorStop(1, 'rgba(0,0,0,0)');
+    cx.globalAlpha = b.a; cx.fillStyle = g; cx.beginPath(); cx.arc(b.x, b.y, b.r, 0, 7); cx.fill();
+  });
+  cx.restore();
+  // 电影感斜向霓虹细雨
+  cx.lineWidth = 1;
+  drops.forEach(d => {
+    d.y += d.v; d.x -= d.v * .2;
+    if (d.y > H) { d.y = -24; d.x = rnd(0, W + 60); }
+    cx.strokeStyle = d.c; cx.globalAlpha = d.a;
+    cx.beginPath(); cx.moveTo(d.x, d.y); cx.lineTo(d.x + d.l * .2, d.y - d.l); cx.stroke();
+  });
+  cx.globalAlpha = 1;
+}
+
+/* ================= 烟花 ================= */
+let P = [];
+function burst(x, y, n = 90) {
+  const c1 = pick(NEON), c2 = pick(NEON);
+  for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, s = rnd(1, 6.5);
+    P.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 1, c: Math.random() < .5 ? c1 : c2, dec: rnd(.008, .02), sz: rnd(1.5, 3) }); }
+  sfx.boom();
+}
+function heartBurst(x, y) { // 心形烟花
+  const col = '#ff2a6d';
+  for (let i = 0; i < 70; i++) { const tt = i / 70 * Math.PI * 2;
+    const hx = 16 * Math.pow(Math.sin(tt), 3), hy = -(13 * Math.cos(tt) - 5 * Math.cos(2 * tt) - 2 * Math.cos(3 * tt) - Math.cos(4 * tt));
+    P.push({ x, y, vx: hx * .28, vy: hy * .28, life: 1, c: col, dec: .011, sz: 2.6, nog: 1 }); }
+  sfx.boom();
+}
+function drawFx() {
+  fc.globalCompositeOperation = 'destination-out'; fc.fillStyle = 'rgba(0,0,0,.22)'; fc.fillRect(0, 0, W, H);
+  fc.globalCompositeOperation = 'lighter';
+  P.forEach(p => { p.vx *= .975; p.vy = p.vy * .975 + (p.nog ? .01 : .06); p.x += p.vx; p.y += p.vy; p.life -= p.dec;
+    fc.globalAlpha = Math.max(p.life, 0); fc.fillStyle = p.c; fc.fillRect(p.x, p.y, p.sz, p.sz); });
+  fc.globalAlpha = 1; P = P.filter(p => p.life > 0);
+}
+async function fireworks(count = 8) {
+  for (let i = 0; i < count; i++) {
+    const x = rnd(W * .15, W * .85), y = rnd(H * .12, H * .45);
+    i % 4 === 3 ? heartBurst(x, y) : burst(x, y);
+    await sleep(rnd(250, 520));
+  }
+}
+function loop(now) { drawCity(now); drawFx(); requestAnimationFrame(loop); }
+requestAnimationFrame(loop);
+
+/* ================= 舞台切换 ================= */
+function go(id) { document.querySelectorAll('.stage').forEach(s => s.classList.remove('active')); $(id).classList.add('active'); }
+$('#fromName').textContent = D.from;
+$('#toName').textContent = D.to;
+setInterval(() => { const d = new Date(); $('#clock').textContent = d.toTimeString().slice(0, 8); }, 1000);
+
+/* ================= 1. 破译终端 ================= */
+async function boot() {
+  go('#s-boot');
+  const term = $('#term'), bar = $('#bar');
+  const lines = [
+    ['> 初始化神经链接', '..........', '[OK]', 'c'],
+    ['> 绕过荒坂公司防火墙', '.......', '[OK]', 'c'],
+    ['> 锁定目标用户: ', D.to, '', 'p'],
+    ['> 扫描生物芯片... 检测到特殊日期 ', D.date, '', 'w'],
+    ['> 解密私人数据包', '..........', '[OK]', 'c'],
+    ['> ⚠ 警告: 数据包内检测到高浓度的', ' 爱 与 祝福', '', 'p'],
+    ['> 连接已建立 ', '✓', '', 'c'],
+  ];
+  term.innerHTML = '';
+  for (let i = 0; i < lines.length; i++) {
+    const [a, b, c, cls] = lines[i];
+    const line = document.createElement('div'); term.appendChild(line);
+    const sa = document.createElement('span'), sb = document.createElement('span'), sc = document.createElement('span'), cur = document.createElement('span');
+    sb.className = cls; sc.className = 'c'; cur.className = 'cur';
+    line.append(sa, sb, sc, cur);
+    for (const ch of a) { sa.textContent += ch; sfx.key(); await sleep(28); }
+    for (const ch of b) { sb.textContent += ch; sfx.key(); await sleep(b.startsWith('.') ? 45 : 60); }
+    if (c) { await sleep(120); sc.textContent = ' ' + c; sfx.ok(); }
+    cur.remove();
+    bar.style.width = ((i + 1) / lines.length * 100) + '%';
+    await sleep(200);
+  }
+  await sleep(700);
+  enterMain();
+}
+
+/* ================= 2. 吹蜡烛 ================= */
+const CANDLES = 5;
+let done = false, micStream = null;
+function buildCandles() {
+  const box = $('#candles'); box.innerHTML = '';
+  for (let i = 0; i < CANDLES; i++) {
+    const c = document.createElement('div'); c.className = 'candle'; c.innerHTML = '<div class="flame"></div>';
+    c.onclick = () => blowOut(c); box.appendChild(c);
+  }
+  updateLit();
+}
+function updateLit() { const n = document.querySelectorAll('.candle:not(.out)').length; $('#litCount').textContent = `CANDLES ${n}/${CANDLES}`; return n; }
+function blowOut(c) {
+  if (done || !c || c.classList.contains('out')) return;
+  c.classList.add('out'); sfx.blow();
+  if (navigator.vibrate) navigator.vibrate(30);
+  if (updateLit() === 0) { done = true; setTimeout(celebrate, 900); }
+}
+function blowOne() { blowOut(document.querySelector('.candle:not(.out)')); }
+let sensMult = .72;
+document.querySelectorAll('.sens-btn').forEach(b => b.onclick = () => {
+  sensMult = parseFloat(b.dataset.s);
+  document.querySelectorAll('.sens-btn').forEach(x => x.classList.toggle('on', x === b));
+});
+function stopMic() {
+  if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
+}
+async function initMic() {
+  const st = $('#micSt'), meter = $('#meter'), thEl = $('#meterTh');
+  stopMic();
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    st.className = 'mic-st warn';
+    st.textContent = location.protocol === 'file:' ? '⚠ 双击打开无法用麦 · 请用 localhost/https 或点击蜡烛' : '⚠ 当前环境不支持麦克风 · 点击蜡烛熄灭';
+    st.onclick = null;
+    return;
+  }
+  try {
+    initAudio(); if (AC && AC.state === 'suspended') await AC.resume();
+    micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    const src = AC.createMediaStreamSource(micStream), an = AC.createAnalyser();
+    an.fftSize = 1024; an.smoothingTimeConstant = .4; src.connect(an);
+    const tBuf = new Uint8Array(an.fftSize);
+    const root = document.documentElement;
+    let calibFrames = 30, noisePeak = .006, noiseFloor = .004, charge = 0, cool = 0;
+    st.className = 'mic-st'; st.onclick = null; st.textContent = '● 正在校准环境音...';
+    const tick = () => {
+      if (done || !micStream) {
+        stopMic(); meter.style.width = 0;
+        root.style.setProperty('--wind', '0deg'); root.style.setProperty('--windS', 0);
+        return;
+      }
+      an.getByteTimeDomainData(tBuf);
+      // 纯线性时域振幅 RMS（关闭 WebRTC 降噪与回声消除，保留真实吹气气流）
+      let s = 0; for (let i = 0; i < tBuf.length; i++) { const x = (tBuf[i] - 128) / 128; s += x * x; }
+      const rms = Math.sqrt(s / tBuf.length);
+
+      if (calibFrames > 0) {
+        noisePeak = Math.max(noisePeak, rms);
+        noiseFloor += rms / 30;
+        calibFrames--;
+        if (calibFrames === 0) {
+          st.textContent = '● MIC LIVE · 轻吹即可（超过白线即灭）';
+        }
+      } else {
+        const baseTh = Math.min(.09, Math.max(.016, noisePeak * 1.45 + .007));
+        const thresh = baseTh * sensMult;
+        const maxScale = Math.max(.04, thresh * 2.1);
+        const pct = Math.min(rms / maxScale, 1) * 100;
+        meter.style.width = pct + '%';
+        thEl.style.left = Math.min(thresh / maxScale, .9) * 100 + '%';
+        const ratio = Math.max(0, (rms - noiseFloor) / (thresh - noiseFloor + .001));
+        root.style.setProperty('--wind', Math.min(ratio * 28, 42) + 'deg');
+        root.style.setProperty('--windS', Math.min(ratio * .35, .52));
+        if (cool > 0) { cool--; }
+        else if (rms > thresh) {
+          charge += rms > thresh * 1.5 ? 2.5 : 1.2;
+          st.textContent = '💨 检测到吹气！继续吹...';
+          if (charge >= 5) { blowOne(); charge = 0; cool = 14; }
+        } else {
+          charge = Math.max(0, charge - .5);
+          if (charge === 0) st.textContent = '● MIC LIVE · 轻吹即可（超过白线即灭）';
+        }
+      }
+      requestAnimationFrame(tick);
+    };
+    tick();
+  } catch (e) {
+    st.className = 'mic-st warn';
+    st.textContent = '🎤 点击此处授权麦克风吹气（或直接点蜡烛）';
+    st.onclick = () => initMic();
+    $('#blowHint').innerHTML = '许个愿，然后 <b style="color:var(--pink)">吹气或点击蜡烛</b> 熄灭它们<small>闭上眼睛 · 认真许愿</small>';
+  }
+}
+function enterMain() {
+  done = false; buildCandles(); go('#s-main'); mBtn.classList.add('show');
+  startArp(); initMic();
+}
+
+/* ================= 3. 庆祝 ================= */
+async function celebrate() {
+  const f = $('#flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on');
+  fireworks(10);
+  const dur = playHappyBirthday();
+  await sleep(1600);
+  go('#s-final'); $('#s-final').scrollTop = 0; $('#envWrap').classList.remove('on');
+  // 等级
+  const curAge = parseInt(D.age, 10);
+  const hasAge = !isNaN(curAge) && curAge > 0;
+  $('#lvFrom').textContent = hasAge ? 'LV.' + (curAge - 1) : 'LV.??';
+  $('#lvTo').textContent = hasAge ? 'LV.' + curAge : 'LV.UP';
+  $('#xp').style.width = 0; $('#xpT').textContent = '0 / 365 DAYS';
+  await sleep(500);
+  $('#xp').style.width = '100%';
+  let d = 0; const xi = setInterval(() => { d = Math.min(365, d + 9); $('#xpT').textContent = d + ' / 365 DAYS'; if (d >= 365) { clearInterval(xi); sfx.up(); } }, 55);
+  const perksPool = [
+    ['快乐值', '+999'], ['好运 Buff', '持续 365 天'], ['颜值', '+10%（已溢出）'], ['烦恼抗性', 'MAX'],
+    ['钱包容量', '扩容中...'], ['解锁成就', '「又可爱了一岁」'], ['被爱的概率', '100%'], ['熬夜伤害', '-50%']
+  ];
+  const perks = perksPool.sort(() => Math.random() - .5).slice(0, 4);
+  const pk = $('#perks'); pk.innerHTML = '';
+  perks.forEach(([a, b]) => { const div = document.createElement('div'); div.innerHTML = '▸ '; const s1 = document.createElement('span'); s1.textContent = a + ' '; const s2 = document.createElement('b'); s2.textContent = b; div.append(s1, s2); pk.appendChild(div); });
+  await sleep(2400);
+  for (const div of pk.children) { div.classList.add('on'); tone(rnd(900, 1400), .06, 'square', .02); await sleep(380); }
+  // 留言打字
+  $('#msgHead').textContent = 'MSG://' + D.from;
+  const m = $('#msg'), sg = $('#sign'); m.textContent = ''; sg.classList.remove('on'); sg.textContent = '—— ' + D.from;
+  const cur = document.createElement('span'); cur.className = 'cur';
+  const txt = document.createTextNode(''); m.append(txt, cur);
+  for (const ch of D.msg) { txt.data += ch; if (ch.trim()) sfx.key(); await sleep(ch === '\n' ? 260 : 70); }
+  cur.remove(); sg.classList.add('on');
+  if (D.letter && D.letter.trim()) {
+    await sleep(900);
+    $('#envWrap').classList.add('on'); sfx.up();
+    setTimeout(() => $('#envWrap').scrollIntoView({ behavior: 'smooth', block: 'center' }), 300);
+  }
+}
+
+/* ================= 一封信 ================= */
+document.querySelectorAll('.envTo').forEach(el => el.textContent = D.to);
+$('#pmDate').textContent = D.date;
+function paperSound() {
+  if (!AC) return; const n = AC.createBufferSource(), b = AC.createBuffer(1, AC.sampleRate * .6, AC.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(Math.sin(Math.PI * i / d.length), 2) * (Math.random() < .3 ? 1 : .3);
+  const f = AC.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 2500; const g = AC.createGain(); g.gain.value = .18;
+  n.buffer = b; n.connect(f); f.connect(g); g.connect(master); n.start();
+}
+let letterBusy = false;
+async function openLetter() {
+  if (letterBusy) return; letterBusy = true;
+  const lv = $('#letterView'), body = $('#paperBody'), sign = $('#paperSign');
+  body.innerHTML = ''; sign.classList.remove('on'); $('#paperScroll').scrollTop = 0;
+  const lines = [];
+  const dear = document.createElement('div'); dear.className = 'ln dear'; dear.textContent = D.dear || `亲爱的${D.to}：`; lines.push(dear);
+  D.letter.replace(/\r/g, '').split('\n').forEach(t => {
+    const el = document.createElement('div'); el.className = 'ln' + (t.trim() ? ' indent' : ''); el.textContent = t.trim(); lines.push(el);
+  });
+  lines.forEach(el => body.appendChild(el));
+  sign.innerHTML = ''; const s1 = document.createElement('div'); s1.textContent = D.from; const s2 = document.createElement('small'); s2.textContent = D.date; sign.append(s1, s2);
+  lv.className = 'letter-view on'; tone(660, .1, 'sine', .05);
+  await sleep(450); lv.classList.add('open'); paperSound();
+  await sleep(750); lv.classList.add('rise');
+  await sleep(850); lv.classList.add('full');
+  await sleep(500);
+  for (let i = 0; i < lines.length; i++) { lines[i].classList.add('on'); await sleep(i < 14 ? 160 : 40); }
+  sign.classList.add('on'); letterBusy = false;
+}
+$('#envWrap').onclick = openLetter;
+$('#letterClose').onclick = () => { $('#letterView').className = 'letter-view'; letterBusy = false; };
+
+/* ================= 记忆芯片 ================= */
+$('#chipName').textContent = D.to;
+$('#chipDate').textContent = D.date;
+$('#chipSN').textContent = SN;
+(() => { const bc = $('#barcode'); let s = h; for (let i = 0; i < 26; i++) { s = (s * 1103515245 + 12345) >>> 0; const w = (s >> 16) % 3 + 1; const el = document.createElement('i'); el.style.width = w + 'px'; if ((s >> 8) % 5 === 0) el.style.opacity = 0; bc.appendChild(el); } })();
+let taps = 0, tapT;
+$('#chip').onclick = () => {
+  if (!D.egg) return;
+  taps++; clearTimeout(tapT); tapT = setTimeout(() => taps = 0, 1200);
+  tone(600 + taps * 150, .07, 'square', .03);
+  if (taps >= 5) { taps = 0; const e = $('#egg'); $('#eggMsg').textContent = D.egg; e.classList.add('on'); heartBurst(W / 2, H * .35); setTimeout(() => e.scrollIntoView({ behavior: 'smooth', block: 'center' }), 200); }
+};
+if (D.egg) $('#chipHint').textContent = '// 截图保存你的记忆芯片 · 芯片里好像藏着什么…';
+
+// 3D 倾斜 + 镭射反光 + 场景视差（鼠标 / 陀螺仪）
+function tilt(rx, ry) {
+  tLookX = ry / 18; tLookY = -rx / 14;
+  document.querySelectorAll('.tilt').forEach(el => el.style.transform = `perspective(800px) rotateX(${rx}deg) rotateY(${ry}deg)`);
+  $('#chip').style.setProperty('--shine', (ry * 6) + '%');
+}
+addEventListener('mousemove', e => tilt(-(e.clientY / H - .5) * 14, (e.clientX / W - .5) * 18));
+function onOrient(e) { if (e.beta == null) return; tilt(Math.max(-12, Math.min(12, (e.beta - 45) * .4)), Math.max(-15, Math.min(15, e.gamma * .5))); }
+
+/* ================= 按钮 ================= */
+$('#btnStart').onclick = async () => {
+  initAudio(); if (AC && AC.state === 'suspended') AC.resume();
+  try { if (window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission) { if (await DeviceOrientationEvent.requestPermission() === 'granted') addEventListener('deviceorientation', onOrient); } else addEventListener('deviceorientation', onOrient); } catch (e) {}
+  sfx.ok(); boot();
+};
+$('#btnReplay').onclick = () => { $('#egg').classList.remove('on'); enterMain(); };
+$('#btnFire').onclick = () => fireworks(6);
+
+/* ================= 同步数据到界面 ================= */
+function applyData() {
+  if (!D.date) D.date = today();
+  $('#fromName').textContent = D.from || '你的朋友';
+  $('#toName').textContent = D.to || '你';
+  $('#chipName').textContent = D.to || '你';
+  $('#chipDate').textContent = D.date;
+  $('#pmDate').textContent = D.date;
+  document.querySelectorAll('.envTo').forEach(el => el.textContent = D.to || '你');
+  $('#chipHint').textContent = D.egg ? '// 截图保存你的记忆芯片 · 芯片里好像藏着什么…' : '// 截图保存你的记忆芯片';
+  let hh = 2166136261;
+  for (const c of (D.to || '') + D.date) { hh ^= c.charCodeAt(0); hh = Math.imul(hh, 16777619); }
+  hh >>>= 0;
+  $('#chipSN').textContent = 'NC-' + hh.toString(16).toUpperCase().padStart(8, '0').replace(/(.{4})/, '$1-');
+  const bc = $('#barcode'); bc.innerHTML = '';
+  let ss = hh;
+  for (let i = 0; i < 26; i++) { ss = (ss * 1103515245 + 12345) >>> 0; const el = document.createElement('i'); el.style.width = ((ss >> 16) % 3 + 1) + 'px'; if ((ss >> 8) % 5 === 0) el.style.opacity = 0; bc.appendChild(el); }
+  loadPhoto(D.photo || '');
+}
+
+/* ================= 内置标准二维码（ISO 18004 EC-M V1-V6，无外部依赖） ================= */
+function makeQR(text) {
+  const bytes = [...new TextEncoder().encode(text)];
+  // [ver, size, dataCw, ecPerBlk, blocks, alignPos]
+  const SPECS = [
+    [1, 21, 16, 10, 1, 0],
+    [2, 25, 28, 16, 1, 18],
+    [3, 29, 44, 26, 1, 22],
+    [4, 33, 64, 18, 2, 26],
+    [5, 37, 86, 24, 2, 30],
+    [6, 41, 108, 16, 4, 34]
+  ];
+  const sp = SPECS.find(s => bytes.length + 2 <= s[2]);
+  if (!sp) return null;
+  const [, N, dataCw, ecLen, blocks, align] = sp;
+  // GF(256) 查表
+  const exp = new Uint8Array(512), log = new Uint8Array(256);
+  let x = 1;
+  for (let i = 0; i < 255; i++) { exp[i] = x; log[x] = i; x <<= 1; if (x & 256) x ^= 0x11d; }
+  for (let i = 255; i < 512; i++) exp[i] = exp[i - 255];
+  const mul = (a, b) => (a && b) ? exp[log[a] + log[b]] : 0;
+  const rsPoly = d => {
+    let p = [1];
+    for (let i = 0; i < d; i++) {
+      const q = [1, exp[i]], r = new Array(p.length + 1).fill(0);
+      for (let j = 0; j < p.length; j++) for (let k = 0; k < 2; k++) r[j + k] ^= mul(p[j], q[k]);
+      p = r;
+    }
+    return p;
+  };
+  const rsEncode = (data, d) => {
+    const gen = rsPoly(d), out = data.concat(new Array(d).fill(0));
+    for (let i = 0; i < data.length; i++) {
+      const c = out[i];
+      if (c) for (let j = 0; j < gen.length; j++) out[i + j] ^= mul(gen[j], c);
+    }
+    return out.slice(data.length);
+  };
+  // 构造比特流：Byte 模式 0100 + 8位长度 + 字节 + 终止符 + 填充
+  const bits = [];
+  const pushBits = (v, n) => { for (let i = n - 1; i >= 0; i--) bits.push((v >> i) & 1); };
+  pushBits(4, 4); pushBits(bytes.length, 8);
+  bytes.forEach(b => pushBits(b, 8));
+  for (let i = 0; i < 4 && bits.length < dataCw * 8; i++) bits.push(0);
+  while (bits.length % 8) bits.push(0);
+  const cw = [];
+  for (let i = 0; i < bits.length; i += 8) { let b = 0; for (let j = 0; j < 8; j++) b = (b << 1) | bits[i + j]; cw.push(b); }
+  const PAD = [0xec, 0x11];
+  for (let i = 0; cw.length < dataCw; i++) cw.push(PAD[i & 1]);
+  // 分块 + RS 纠错 + 交织
+  const perBlk = dataCw / blocks, dBlks = [], eBlks = [];
+  for (let b = 0; b < blocks; b++) {
+    const sl = cw.slice(b * perBlk, (b + 1) * perBlk);
+    dBlks.push(sl); eBlks.push(rsEncode(sl, ecLen));
+  }
+  const allCw = [];
+  for (let i = 0; i < perBlk; i++) for (let b = 0; b < blocks; b++) allCw.push(dBlks[b][i]);
+  for (let i = 0; i < ecLen; i++) for (let b = 0; b < blocks; b++) allCw.push(eBlks[b][i]);
+  // 矩阵与功能图案
+  const M = Array.from({ length: N }, () => new Int8Array(N).fill(-1));
+  const F = Array.from({ length: N }, () => new Uint8Array(N));
+  const set = (r, c, v, isFunc = 1) => { if (r >= 0 && r < N && c >= 0 && c < N) { M[r][c] = v; if (isFunc) F[r][c] = 1; } };
+  const finder = (r0, c0) => {
+    for (let r = -1; r <= 7; r++) for (let c = -1; c <= 7; c++) {
+      const inB = r >= 0 && r <= 6 && c >= 0 && c <= 6;
+      const v = inB && (r === 0 || r === 6 || c === 0 || c === 6 || (r >= 2 && r <= 4 && c >= 2 && c <= 4)) ? 1 : 0;
+      set(r0 + r, c0 + c, v);
+    }
+  };
+  finder(0, 0); finder(0, N - 7); finder(N - 7, 0);
+  if (align) for (let r = -2; r <= 2; r++) for (let c = -2; c <= 2; c++)
+    set(align + r, align + c, (Math.max(Math.abs(r), Math.abs(c)) !== 1) ? 1 : 0);
+  for (let i = 8; i < N - 8; i++) { set(6, i, i % 2 === 0 ? 1 : 0); set(i, 6, i % 2 === 0 ? 1 : 0); }
+  set(N - 8, 8, 1);
+  // 预留格式信息位（EC-M + Mask 0 = 0x5412）
+  const FMT = 0x5412;
+  const fbit = i => (FMT >> i) & 1;
+  for (let i = 0; i < 6; i++) set(8, i, fbit(14 - i));
+  set(8, 7, fbit(8)); set(8, 8, fbit(7)); set(7, 8, fbit(6));
+  for (let i = 0; i < 6; i++) set(5 - i, 8, fbit(5 - i));
+  for (let i = 0; i < 8; i++) set(8, N - 1 - i, fbit(i));
+  for (let i = 0; i < 7; i++) set(N - 7 + i, 8, fbit(14 - i));
+  // 蛇形填充数据位 + Mask 0 ((r + c) % 2 === 0)
+  let bi = 0;
+  for (let col = N - 1; col > 0; col -= 2) {
+    if (col === 6) col--;
+    const up = (((N - 1 - col) >> 1) & 1) === 0;
+    for (let k = 0; k < N; k++) {
+      const r = up ? N - 1 - k : k;
+      for (let dc = 0; dc < 2; dc++) {
+        const c = col - dc;
+        if (F[r][c]) continue;
+        const bit = bi < allCw.length * 8 ? ((allCw[bi >> 3] >> (7 - (bi & 7))) & 1) : 0;
+        bi++;
+        M[r][c] = bit ^ (((r + c) & 1) === 0 ? 1 : 0);
+      }
+    }
+  }
+  return M;
+}
+
+function drawCyberPoster(cv, url, toName, fromName) {
+  const g = cv.getContext('2d'), w = cv.width, h = cv.height;
+  const bg = g.createLinearGradient(0, 0, w, h);
+  bg.addColorStop(0, '#090018'); bg.addColorStop(.55, '#1d063b'); bg.addColorStop(1, '#2b0738');
+  g.fillStyle = bg; g.fillRect(0, 0, w, h);
+  // 顶部渐变光条与边框
+  const topG = g.createLinearGradient(0, 0, w, 0);
+  topG.addColorStop(0, '#05d9e8'); topG.addColorStop(.5, '#ff2a6d'); topG.addColorStop(1, '#f9f002');
+  g.fillStyle = topG; g.fillRect(0, 0, w, 8);
+  g.strokeStyle = 'rgba(5,217,232,.45)'; g.lineWidth = 2; g.strokeRect(24, 28, w - 48, h - 56);
+  // 顶部标签
+  g.fillStyle = '#f9f002'; g.font = 'bold 18px Consolas,monospace'; g.textAlign = 'center';
+  g.fillText('⚠ INCOMING TRANSMISSION', w / 2, 86);
+  g.fillStyle = '#fff'; g.font = '900 44px "Microsoft YaHei",sans-serif';
+  g.shadowColor = '#ff2a6d'; g.shadowBlur = 22;
+  g.fillText('你有一份加密信号', w / 2, 152);
+  g.shadowBlur = 0;
+  g.fillStyle = '#05d9e8'; g.font = 'bold 24px "Microsoft YaHei",sans-serif';
+  g.fillText(`TO: ${toName || '你'}`, w / 2, 206);
+  // 白色二维码底板（保证 100% 微信秒扫）
+  const M = makeQR(url);
+  const box = 360, qx = (w - box) / 2, qy = 248;
+  g.save();
+  g.shadowColor = '#05d9e8'; g.shadowBlur = 28;
+  g.fillStyle = '#ffffff'; g.fillRect(qx, qy, box, box);
+  g.restore();
+  if (M) {
+    const N = M.length, pad = 22, cell = Math.floor((box - pad * 2) / N);
+    const off = Math.floor((box - cell * N) / 2);
+    g.fillStyle = '#100324';
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++)
+      if (M[r][c]) g.fillRect(qx + off + c * cell, qy + off + r * cell, cell, cell);
+  }
+  // 底部指引
+  g.fillStyle = '#e8e6ff'; g.font = 'bold 24px "Microsoft YaHei",sans-serif';
+  g.fillText('长按或微信扫码 · 查收生日惊喜', w / 2, 676);
+  g.fillStyle = '#ff7aa6'; g.font = '18px "Microsoft YaHei",sans-serif';
+  g.fillText(`来自 ${fromName || '你的朋友'} 的私人频道`, w / 2, 724);
+  g.fillStyle = 'rgba(5,217,232,.7)'; g.font = '14px Consolas,monospace';
+  g.fillText('NEO-CITY // CYBER BIRTHDAY PROTOCOL', w / 2, 796);
+}
+
+/* ================= 模式路由：后台 / 买家自助 / 卖家手动 / 云端接收 ================= */
+const isAdmin = q.has('admin');
+const isBuyer = q.has('make') || q.has('code');
+const isEdit = q.has('edit');
+const cardId = q.get('id');
+
+if (isAdmin) {
+  go('#admin');
+  let curAdminKey = sessionStorage.getItem('nc_akey') || '';
+  if (curAdminKey) $('#a-key').value = curAdminKey;
+  let lastCodes = [];
+  const aApi = async payload => {
+    const r = await fetch('/api/admin', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-admin-key': curAdminKey },
+      body: JSON.stringify(payload)
+    });
+    return await r.json();
+  };
+  const renderList = codes => {
+    lastCodes = codes || [];
+    const unused = lastCodes.filter(c => c.status !== 'used').length;
+    $('#a-summary').textContent = `卡密列表（共 ${lastCodes.length} 个 · 未使用 ${unused} · 已使用 ${lastCodes.length - unused}）`;
+    const box = $('#a-list'); box.innerHTML = '';
+    lastCodes.forEach(c => {
+      const div = document.createElement('div'); div.className = 'a-item' + (c.status === 'used' ? ' used' : '');
+      const left = document.createElement('span'); left.textContent = c.code + (c.toName ? ` (${c.toName})` : '');
+      const right = document.createElement('span');
+      if (c.status === 'used' && c.cardId) {
+        right.innerHTML = `<span class="a-badge">已用</span> <a href="${location.origin}/?id=${c.cardId}" target="_blank">查看成品</a>`;
+      } else {
+        right.innerHTML = `<span class="a-badge">未用</span>`;
+      }
+      div.append(left, right); box.appendChild(div);
+    });
+  };
+  const doLogin = async () => {
+    curAdminKey = $('#a-key').value.trim();
+    if (!curAdminKey) return;
+    $('#a-status').className = 'code-st'; $('#a-status').textContent = '正在验证...';
+    try {
+      const res = await aApi({ action: 'list' });
+      if (!res.ok) { $('#a-status').className = 'code-st err'; $('#a-status').textContent = '✕ ' + (res.error || '密码错误'); return; }
+      sessionStorage.setItem('nc_akey', curAdminKey);
+      $('#a-status').textContent = `✓ 登录成功（存储模式：${res.mode}）`;
+      $('#a-panel').style.display = 'flex';
+      renderList(res.codes);
+    } catch (e) { $('#a-status').className = 'code-st err'; $('#a-status').textContent = '✕ 连接后台接口失败，请确认已部署或运行 local_server.js'; }
+  };
+  $('#a-login').onclick = doLogin;
+  $('#a-refresh').onclick = doLogin;
+  if (curAdminKey) doLogin();
+
+  const fmtExport = (codes, withLink) => codes.map(c => withLink
+    ? `你的赛博生日贺卡制作链接：${location.origin}/?code=${c.code} （兑换码：${c.code}，点开即可编辑信件、上传照片并生成手机可打开的专属链接）`
+    : c.code
+  ).join('\n');
+
+  let freshBatch = [];
+  $('#a-gen').onclick = async () => {
+    const count = parseInt($('#a-count').value, 10) || 10;
+    const note = $('#a-note').value.trim();
+    $('#a-gen').textContent = '生成中...';
+    const res = await aApi({ action: 'generate', count, note });
+    $('#a-gen').textContent = '⚡ 批量生成卡密';
+    if (!res.ok) { $('#a-status').className = 'code-st err'; $('#a-status').textContent = '✕ ' + res.error; return; }
+    freshBatch = res.codes || [];
+    $('#a-export').value = fmtExport(freshBatch, true);
+    doLogin();
+  };
+  const copyText = async (txt, btn, oldLabel) => {
+    try { await navigator.clipboard.writeText(txt); } catch (e) { $('#a-export').select(); document.execCommand('copy'); }
+    btn.textContent = '已复制 ✓'; setTimeout(() => btn.textContent = oldLabel, 1500);
+  };
+  $('#a-copy-links').onclick = () => {
+    const src = freshBatch.length ? freshBatch : lastCodes.filter(c => c.status !== 'used');
+    const txt = fmtExport(src, true); $('#a-export').value = txt;
+    copyText(txt, $('#a-copy-links'), '复制带链接发货文案');
+  };
+  $('#a-copy-raw').onclick = () => {
+    const src = freshBatch.length ? freshBatch : lastCodes.filter(c => c.status !== 'used');
+    const txt = fmtExport(src, false); $('#a-export').value = txt;
+    copyText(txt, $('#a-copy-raw'), '仅复制卡密');
+  };
+} else if (isBuyer || isEdit) {
+  go('#editor');
+  if (isBuyer) {
+    $('#edTitle').textContent = '// 赛博生日贺卡 · 自助定制';
+    $('#edDesc').textContent = '自由编辑寿星信息、亲笔信和专属照片 → 先「实时预览」满意后，点「生成手机专属链接」即可发微信给 TA！';
+    $('#codeBox').style.display = 'flex';
+    $('#buyerBtns').style.display = 'flex';
+    $('#sellerTools').style.display = 'none';
+  }
+  const F = k => $('#e-' + k);
+  KEYS.forEach(k => F(k).value = (k === 'date' && D.date === today()) ? '' : D[k]);
+  F('photoMode').value = D.photoMode || 'holo';
+  F('photoAlpha').value = Math.round((Number(D.photoAlpha) || .62) * 100);
+  $('#e-alpha-val').textContent = F('photoAlpha').value + '%';
+  let curPhoto = D.photo || '';
+  const syncPhotoUI = () => {
+    const has = !!curPhoto;
+    $('#e-photo-prev').classList.toggle('on', has);
+    $('#e-photo-del').style.display = has ? 'inline-block' : 'none';
+    if (has) {
+      $('#e-photo-img').src = curPhoto;
+      $('#e-photo-info').textContent = `✓ 已融合至背景（约 ${Math.round(curPhoto.length * .75 / 1024)} KB）`;
+    } else {
+      $('#e-photo-img').removeAttribute('src');
+      $('#e-photo-info').textContent = '未上传照片（使用默认赛博夜空）';
+    }
+    D.photo = curPhoto; D.photoMode = F('photoMode').value; D.photoAlpha = parseInt(F('photoAlpha').value, 10) / 100;
+    loadPhoto(curPhoto);
+  };
+  syncPhotoUI();
+
+  const compressPhoto = file => new Promise((res, rej) => {
+    const fr = new FileReader();
+    fr.onerror = rej;
+    fr.onload = () => {
+      const img = new Image();
+      img.onerror = rej;
+      img.onload = () => {
+        const MAX = 960;
+        let w = img.width, h = img.height;
+        if (Math.max(w, h) > MAX) { const s = MAX / Math.max(w, h); w = Math.round(w * s); h = Math.round(h * s); }
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        c.getContext('2d').drawImage(img, 0, 0, w, h);
+        res(c.toDataURL('image/jpeg', .76));
+      };
+      img.src = fr.result;
+    };
+    fr.readAsDataURL(file);
+  });
+
+  F('photo').onchange = async e => {
+    const file = e.target.files && e.target.files[0]; if (!file) return;
+    $('#e-photo-info').textContent = '正在赛博调色并压缩...';
+    try { curPhoto = await compressPhoto(file); syncPhotoUI(); }
+    catch (err) { $('#e-photo-info').textContent = '图片读取失败，请换一张 JPG/PNG'; }
+  };
+  $('#e-photo-del').onclick = () => { curPhoto = ''; F('photo').value = ''; syncPhotoUI(); };
+  F('photoMode').onchange = () => { D.photoMode = F('photoMode').value; buildPhotoLayer(); };
+  F('photoAlpha').oninput = () => { $('#e-alpha-val').textContent = F('photoAlpha').value + '%'; D.photoAlpha = parseInt(F('photoAlpha').value, 10) / 100; };
+
+  const collect = (withPhoto = true) => {
+    const o = {}; KEYS.forEach(k => { const v = F(k).value.trim(); if (v) o[k] = v; });
+    if (withPhoto && curPhoto) { o.photo = curPhoto; o.photoMode = F('photoMode').value; o.photoAlpha = parseInt(F('photoAlpha').value, 10) / 100; }
+    return o;
+  };
+  const buildLink = () => location.origin + location.pathname + '?d=' + b64e(JSON.stringify(collect(false)));
+  const buildBakedHtml = () => {
+    const clone = document.documentElement.cloneNode(true);
+    clone.querySelectorAll('.stage').forEach(s => s.classList.remove('active'));
+    ['#candles', '#term', '#perks', '#msg', '#barcode', '#paperBody', '#paperSign'].forEach(sel => { const el = clone.querySelector(sel); if (el) el.innerHTML = ''; });
+    ['#gl', '#city', '#fx'].forEach(sel => { const el = clone.querySelector(sel); if (el) { el.removeAttribute('width'); el.removeAttribute('height'); } });
+    const prev = clone.querySelector('#e-photo-prev'); if (prev) prev.classList.remove('on');
+    const pimg = clone.querySelector('#e-photo-img'); if (pimg) pimg.removeAttribute('src');
+    const mb = clone.querySelector('#musicBtn'); if (mb) mb.className = 'music-btn';
+    const be = clone.querySelector('#backEdit'); if (be) be.className = 'back-edit';
+    const ew = clone.querySelector('#envWrap'); if (ew) ew.classList.remove('on');
+    const egg = clone.querySelector('#egg'); if (egg) egg.classList.remove('on');
+    const lv = clone.querySelector('#letterView'); if (lv) lv.className = 'letter-view';
+    const b = clone.querySelector('#baked');
+    if (b) b.textContent = JSON.stringify(collect(true)).replace(/<\/script/gi, '<\\/script');
+    return '<!DOCTYPE html>\n' + clone.outerHTML;
+  };
+
+  const cnt = () => { const n = F('letter').value.length; $('#e-count').textContent = n ? `（${n} 字）` : ''; };
+  F('letter').addEventListener('input', cnt); cnt();
+
+  const startPreview = () => {
+    const o = collect(true);
+    D.age = D.msg = D.letter = D.egg = D.dear = D.photo = '';
+    Object.assign(D, o);
+    applyData();
+    $('#backEdit').classList.add('show');
+    go('#s-start');
+  };
+  $('#e-prev').onclick = startPreview;
+  $('#e-prev2').onclick = startPreview;
+  $('#backEdit').onclick = () => {
+    stopMic();
+    $('#letterView').className = 'letter-view';
+    $('#backEdit').classList.remove('show');
+    go('#editor');
+  };
+
+  // 买家卡密验证 & 一键上线发布
+  const showPublished = id => {
+    const url = `${location.origin}/?id=${id}`;
+    $('#pubUrl').textContent = url;
+    $('#pubRes').classList.add('on');
+    drawCyberPoster($('#posterCv'), url, F('to').value.trim(), F('from').value.trim());
+    $('#pubCopy').onclick = async () => {
+      try { await navigator.clipboard.writeText(url); } catch (e) {}
+      $('#pubCopy').textContent = '已复制 ✓'; setTimeout(() => $('#pubCopy').textContent = '复制专属链接', 1500);
+    };
+    $('#pubOpen').onclick = () => window.open(url, '_blank');
+    $('#pubSaveQr').onclick = () => {
+      const a = document.createElement('a');
+      a.href = $('#posterCv').toDataURL('image/png');
+      a.download = `给${(F('to').value.trim() || '你').replace(/[\\/:*?"<>|]/g, '')}的赛博二维码海报.png`;
+      document.body.appendChild(a); a.click(); a.remove();
+    };
+    setTimeout(() => $('#pubRes').scrollIntoView({ behavior: 'smooth', block: 'center' }), 150);
+  };
+
+  const verifyCode = async () => {
+    const code = $('#e-code').value.trim().toUpperCase();
+    if (!code) { $('#codeSt').className = 'code-st err'; $('#codeSt').textContent = '请输入兑换码'; return; }
+    $('#codeSt').className = 'code-st'; $('#codeSt').textContent = '正在验证兑换码...';
+    try {
+      const r = await fetch('/api/publish', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, verifyOnly: true }) });
+      const res = await r.json();
+      if (!res.ok) { $('#codeSt').className = 'code-st err'; $('#codeSt').textContent = '✕ ' + (res.error || '兑换码无效'); return; }
+      if (res.status === 'used' && res.cardId) {
+        $('#codeSt').className = 'code-st err';
+        $('#codeSt').textContent = '⚠ 该兑换码已使用，已为你找回下方生成的专属链接';
+        showPublished(res.cardId);
+      } else {
+        $('#codeSt').className = 'code-st';
+        $('#codeSt').textContent = '✓ 兑换码有效！编辑好内容并预览满意后，点击下方「生成手机专属链接」';
+      }
+    } catch (e) { $('#codeSt').className = 'code-st err'; $('#codeSt').textContent = '✕ 验证服务连接失败'; }
+  };
+  $('#e-verify').onclick = verifyCode;
+  if (q.get('code')) { $('#e-code').value = q.get('code').toUpperCase(); verifyCode(); }
+
+  $('#e-publish').onclick = async () => {
+    const code = $('#e-code').value.trim().toUpperCase();
+    if (!code) { $('#codeSt').className = 'code-st err'; $('#codeSt').textContent = '请先在顶部输入兑换码（卡密）'; $('#codeBox').scrollIntoView({ behavior: 'smooth' }); return; }
+    const btn = $('#e-publish');
+    btn.disabled = true; btn.textContent = '正在上传并生成链接...';
+    try {
+      const r = await fetch('/api/publish', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code, data: collect(true) })
+      });
+      const res = await r.json();
+      if (!res.ok) {
+        $('#codeSt').className = 'code-st err'; $('#codeSt').textContent = '✕ ' + (res.error || '生成失败');
+        if (res.cardId) showPublished(res.cardId);
+        else $('#codeBox').scrollIntoView({ behavior: 'smooth' });
+      } else {
+        $('#codeSt').className = 'code-st'; $('#codeSt').textContent = '✓ 兑换码已核销，专属链接已生成！';
+        showPublished(res.id);
+      }
+    } catch (e) {
+      $('#codeSt').className = 'code-st err'; $('#codeSt').textContent = '✕ 网络异常，请稍后重试';
+    }
+    btn.disabled = false; btn.textContent = '🚀 生成手机专属链接';
+  };
+
+  $('#e-export').onclick = () => {
+    const html = buildBakedHtml();
+    const name = (F('to').value.trim() || '你').replace(/[\\/:*?"<>|]/g, '');
+    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `给${name}的赛博生日贺卡.html`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    $('#e-export').textContent = '✓ 已导出独立文件'; setTimeout(() => $('#e-export').textContent = '⬇ 导出独立贺卡 (.html)', 2200);
+  };
+  $('#e-gen').onclick = () => {
+    F('out').value = buildLink();
+    if (curPhoto) F('out').value += '\n（提示：链接仅含文字；含背景照片请用买家自助模式 ?make 或导出独立文件）';
+  };
+  $('#e-copy').onclick = async () => {
+    const v = buildLink(); F('out').value = v;
+    try { await navigator.clipboard.writeText(v); } catch (e) { F('out').select(); document.execCommand('copy'); }
+    $('#e-copy').textContent = '已复制 ✓'; setTimeout(() => $('#e-copy').textContent = '复制链接', 1500);
+  };
+} else if (cardId) {
+  go('#s-load');
+  fetch(`/api/card?id=${encodeURIComponent(cardId)}`)
+    .then(r => r.json())
+    .then(res => {
+      if (!res.ok || !res.card) throw new Error(res.error || '未找到该贺卡');
+      D.age = D.msg = D.letter = D.egg = D.dear = D.photo = '';
+      Object.assign(D, res.card);
+      applyData();
+      go('#s-start');
+    })
+    .catch(err => {
+      $('#loadTip').textContent = '✕ ' + (err.message || '信号读取失败，请检查链接');
+    });
+} else {
+  go('#s-start');
+}
+})();
+</script>
+</body>
+</html>
