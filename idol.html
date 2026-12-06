@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#070314">
+<title>★ 星海之约 · VIP 生日应援入场券</title>
+<style>
+:root{
+  --vio:#c76dff;--ice:#5ce6ff;--gold:#ffe28a;--pink:#ff74b8;--bg:#070314;
+  --serif:"Songti SC","STSong",Georgia,serif;
+  --sans:-apple-system,"PingFang SC","Microsoft YaHei","Helvetica Neue",sans-serif;
+  --mono:"SF Mono",Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:#f3f0ff;font-family:var(--sans);overflow:hidden;user-select:none;-webkit-user-select:none}
+#bgCv,#fxCv{position:fixed;inset:0;width:100%;height:100%;display:block}
+#bgCv{z-index:0}#fxCv{z-index:20;pointer-events:none}
+.vignette{position:fixed;inset:0;z-index:2;pointer-events:none;background:radial-gradient(ellipse at center,transparent 40%,rgba(4,1,12,.76) 100%)}
+.flash{position:fixed;inset:0;z-index:40;background:radial-gradient(circle,#ffffff,#5ce6ff,#c76dff);opacity:0;pointer-events:none}
+.flash.on{animation:flash 1s ease-out}
+@keyframes flash{0%{opacity:.92}100%{opacity:0}}
+
+.stage{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:24px 18px;opacity:0;visibility:hidden;transition:opacity .75s,visibility .75s}
+.stage.active{opacity:1;visibility:visible}
+button{font-family:var(--sans);cursor:pointer}
+
+.star-btn{position:relative;overflow:hidden;padding:13px 34px;font-size:14.5px;font-weight:700;letter-spacing:2.5px;color:#0b041c;
+  background:linear-gradient(135deg,#8af0ff 0%,#5ce6ff 42%,#d585ff 100%);
+  border:1px solid rgba(255,255,255,.8);border-radius:999px;
+  box-shadow:0 10px 30px rgba(92,230,255,.35),inset 0 1px 0 rgba(255,255,255,.7);transition:.22s}
+.star-btn::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.65) 50%,transparent 70%);
+  transform:translateX(-120%);animation:shimmer 3.4s infinite}
+@keyframes shimmer{0%,58%{transform:translateX(-120%)}100%{transform:translateX(140%)}}
+.star-btn:hover,.star-btn:active{transform:translateY(-1px) scale(1.02);box-shadow:0 12px 36px rgba(199,109,255,.55)}
+.star-btn.ghost{background:rgba(14,7,36,.82);color:var(--ice);border-color:rgba(92,230,255,.52);box-shadow:0 6px 20px rgba(0,0,0,.45)}
+.star-btn.ghost::after{display:none}
+.star-btn.ghost:hover,.star-btn.ghost:active{background:rgba(92,230,255,.16);color:#fff}
+
+.music-btn{position:fixed;z-index:35;right:14px;top:calc(12px + env(safe-area-inset-top));width:36px;height:36px;border-radius:50%;
+  border:1px solid rgba(92,230,255,.55);background:rgba(12,6,30,.82);color:var(--ice);font-size:14px;display:none;backdrop-filter:blur(8px)}
+.music-btn.show{display:block}.music-btn.off{opacity:.4;text-decoration:line-through}
+.back-edit{position:fixed;z-index:45;left:12px;top:calc(12px + env(safe-area-inset-top));padding:6px 14px;font-size:12px;letter-spacing:1.5px;border-radius:999px;
+  color:var(--gold);background:rgba(12,6,30,.88);border:1px solid rgba(255,226,138,.55);backdrop-filter:blur(8px);display:none}
+.back-edit.show{display:block}
+
+/* ---------- 0. VIP 演唱会实体票根开场 ---------- */
+.ticket-wrap{position:relative;width:100%;max-width:356px;border-radius:22px;overflow:hidden;
+  background:linear-gradient(160deg,rgba(22,10,54,.86),rgba(8,4,24,.94));backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  border:1px solid rgba(92,230,255,.48);box-shadow:0 24px 70px rgba(0,0,0,.7),0 0 36px rgba(199,109,255,.22)}
+.ticket-top{padding:26px 24px 20px;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;position:relative}
+.ticket-top::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:linear-gradient(90deg,var(--ice),var(--vio),var(--gold))}
+.vip-pill{font-family:var(--mono);font-size:10.5px;letter-spacing:3px;color:var(--gold);padding:4px 14px;border-radius:999px;
+  border:1px solid rgba(255,226,138,.48);background:rgba(255,226,138,.08)}
+.star-ring{position:relative;width:118px;height:118px;margin:6px 0;border-radius:50%;padding:4px;
+  background:conic-gradient(from 0deg,var(--ice),var(--vio),var(--gold),var(--ice));box-shadow:0 0 34px rgba(92,230,255,.35)}
+.star-ring::before{content:"";position:absolute;inset:-12px;border-radius:50%;border:1px dashed rgba(92,230,255,.45);animation:spin 16s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.star-inner{width:100%;height:100%;border-radius:50%;overflow:hidden;background:radial-gradient(circle at 35% 30%,#2c1266,#0d0526);
+  display:flex;align-items:center;justify-content:center;font-size:40px;color:var(--ice);text-shadow:0 0 18px var(--ice)}
+.star-inner img{width:100%;height:100%;object-fit:cover;object-position:50% 25%;display:none}
+.star-inner img.on{display:block}
+.tour-title{font-family:var(--serif);font-size:30px;font-weight:700;letter-spacing:4px;
+  background:linear-gradient(180deg,#ffffff 30%,#8af0ff 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 2px 14px rgba(92,230,255,.45))}
+.tour-sub{font-size:13.5px;color:#d8d2f8;letter-spacing:1.5px}.tour-sub b{color:var(--gold)}
+
+/* 撕票虚线切口 */
+.ticket-cut{position:relative;height:24px;display:flex;align-items:center;padding:0 18px}
+.ticket-cut::before,.ticket-cut::after{content:"";position:absolute;width:22px;height:22px;border-radius:50%;background:var(--bg);border:1px solid rgba(92,230,255,.4)}
+.ticket-cut::before{left:-12px}.ticket-cut::after{right:-12px}
+.ticket-cut i{display:block;width:100%;border-top:1.5px dashed rgba(92,230,255,.4)}
+
+.ticket-bot{padding:12px 24px 26px;display:flex;flex-direction:column;align-items:center;gap:14px}
+.seat-row{width:100%;display:flex;justify-content:space-between;font-family:var(--mono);font-size:10.5px;color:#b8b0e6;letter-spacing:1px}
+.seat-row span b{display:block;color:#fff;font-size:12.5px;margin-top:2px}
+
+/* ---------- 1. 互动点亮应援星海 ---------- */
+#s-cheer{justify-content:space-between;padding-top:calc(54px + env(safe-area-inset-top));padding-bottom:calc(36px + env(safe-area-inset-bottom))}
+.cheer-head{text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px}
+.cheer-title{font-family:var(--serif);font-size:26px;font-weight:700;letter-spacing:3px;color:#fff;text-shadow:0 0 18px var(--vio)}
+.cheer-sub{font-size:13px;color:#d6d0f5;letter-spacing:1.5px}
+.cheer-pct{font-family:var(--mono);font-size:44px;font-weight:900;color:var(--ice);text-shadow:0 0 20px var(--ice),0 0 40px var(--vio)}
+
+.stick-zone{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;padding:18px}
+.lightstick{position:relative;width:86px;height:186px;display:flex;flex-direction:column;align-items:center;transform-origin:50% 90%;transition:transform .14s ease-out}
+.lightstick.wave{transform:rotate(-16deg) scale(1.06)}
+.stick-orb{width:76px;height:76px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:32px;color:#fff;
+  background:radial-gradient(circle at 35% 30%,#ffffff,#78eeff 38%,#c76dff 78%,#5a1e9c);
+  border:2px solid rgba(255,255,255,.8);box-shadow:0 0 36px var(--ice),0 0 64px var(--vio)}
+.stick-neck{width:24px;height:14px;background:linear-gradient(90deg,#ffd884,#fff4cc,#c49452);border-radius:3px;margin-top:-4px;z-index:2}
+.stick-handle{width:18px;height:94px;background:linear-gradient(90deg,#1a1038,#3e2a75,#140b2e);border:1px solid rgba(92,230,255,.5);border-radius:4px 4px 10px 10px}
+.stick-ring{position:absolute;width:150px;height:150px;top:-18px;border-radius:50%;border:1.5px solid rgba(92,230,255,.45);animation:ringP 1.8s ease-out infinite;pointer-events:none}
+@keyframes ringP{0%{transform:scale(.7);opacity:.9}100%{transform:scale(1.45);opacity:0}}
+
+.cheer-bar-wrap{width:100%;max-width:300px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.cheer-bar{width:100%;height:10px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(92,230,255,.5);padding:1px;overflow:hidden}
+.cheer-bar i{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,var(--ice),var(--vio),var(--gold));box-shadow:0 0 12px var(--ice);transition:width .3s}
+.cheer-slogan{position:fixed;left:50%;top:36%;transform:translateX(-50%);z-index:30;white-space:nowrap;pointer-events:none;
+  font-size:18px;font-weight:700;letter-spacing:2px;color:var(--gold);text-shadow:0 0 14px var(--vio),0 2px 8px #000;opacity:0}
+.cheer-slogan.pop{animation:slPop 1.3s ease-out forwards}
+@keyframes slPop{0%{opacity:0;transform:translate(-50%,16px) scale(.85)}22%{opacity:1;transform:translate(-50%,0) scale(1.06)}100%{opacity:0;transform:translate(-50%,-48px) scale(1)}}
+
+/* ---------- 2. 星海安可蛋糕 ---------- */
+.hud-top{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;padding:calc(14px + env(safe-area-inset-top)) 58px 0 18px;
+  font-family:var(--mono);font-size:10.5px;letter-spacing:2px;color:rgba(92,230,255,.85);text-shadow:0 1px 4px #000}
+.hb-st{font-family:var(--mono);font-size:clamp(20px,6.8vw,36px);font-weight:900;letter-spacing:6px;color:var(--ice);
+  text-shadow:0 0 14px var(--ice),0 0 28px var(--vio),0 2px 10px #000}
+.to-st{display:block;margin-top:4px;font-family:var(--serif);font-size:clamp(36px,12vw,68px);font-weight:700;letter-spacing:4px;
+  background:linear-gradient(180deg,#ffffff 30%,#ffe28a 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;text-align:center;
+  filter:drop-shadow(0 4px 20px rgba(199,109,255,.6))}
+
+.cake{position:relative;width:250px;height:218px;margin-top:16px}
+.cake::before{content:"";position:absolute;inset:-24px -38px -14px;border-radius:50%;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 58%,rgba(92,230,255,.16) 0 34%,rgba(8,4,24,.82) 58%,transparent 80%)}
+.plate{position:absolute;bottom:0;left:50%;width:276px;height:40px;margin-left:-138px;border-radius:50%;
+  border:2px solid rgba(92,230,255,.78);box-shadow:0 0 26px rgba(199,109,255,.55),inset 0 0 22px rgba(92,230,255,.35);
+  background:radial-gradient(ellipse,rgba(199,109,255,.4),rgba(10,5,28,.88) 72%)}
+.tier{position:absolute;left:50%;border:1.5px solid rgba(92,230,255,.82);border-radius:10px 10px 16px 16px;
+  background:linear-gradient(180deg,#25145c 0%,#140938 100%);box-shadow:0 10px 26px rgba(0,0,0,.5),0 0 18px rgba(92,230,255,.35)}
+.tier::before{content:"";position:absolute;left:-1.5px;right:-1.5px;top:-9px;height:16px;border:1.5px solid rgba(92,230,255,.9);border-radius:50%;
+  background:linear-gradient(180deg,#8af0ff,#3e238c)}
+.tier::after{content:"";position:absolute;left:12px;right:12px;top:46%;height:4px;
+  background:radial-gradient(circle,var(--gold) 2px,transparent 2.5px) left/14px 4px repeat-x;filter:drop-shadow(0 0 6px var(--gold))}
+.t1{bottom:18px;width:228px;height:68px;margin-left:-114px}
+.t2{bottom:94px;width:158px;height:58px;margin-left:-79px;border-color:rgba(199,109,255,.9);
+  background:linear-gradient(180deg,#44197a 0%,#1e0a42 100%)}
+.t2::before{border-color:rgba(199,109,255,.95);background:linear-gradient(180deg,#e4b3ff,#6b27b5)}
+.candles{position:absolute;bottom:156px;left:50%;width:140px;margin-left:-70px;display:flex;justify-content:space-around;align-items:flex-end;z-index:2}
+.candle{position:relative;width:9px;height:44px;border:1px solid var(--ice);border-radius:4px;cursor:pointer;
+  background:linear-gradient(180deg,#d8f9ff,#5ce6ff);box-shadow:0 0 10px rgba(92,230,255,.6)}
+.candle:nth-child(even){height:36px;border-color:var(--gold);background:linear-gradient(180deg,#fff6d6,#ffe28a)}
+.candle::before{content:"";position:absolute;left:50%;bottom:100%;width:1.5px;height:6px;background:#ddd;margin-left:-.75px}
+.flame{position:absolute;left:50%;bottom:calc(100% + 4px);width:16px;height:28px;margin-left:-8px;transform-origin:50% 100%;
+  border-radius:50% 50% 50% 50%/60% 60% 40% 40%;
+  background:radial-gradient(ellipse at 50% 72%,#fff 0 20%,#fff5c2 36%,var(--gold) 56%,var(--vio) 76%,transparent 82%);
+  filter:drop-shadow(0 0 10px var(--gold)) drop-shadow(0 0 18px var(--vio));
+  transform:skewX(var(--wind,0deg)) scaleY(calc(1 - var(--windS,0)));animation:flick .16s infinite alternate;transition:opacity .25s}
+@keyframes flick{from{scale:1 1}to{scale:.93 1.07}}
+.candle.out .flame{opacity:0;transform:scale(.2) translateY(10px)}
+.candle.out::after{content:"";position:absolute;left:50%;bottom:100%;width:8px;height:8px;margin-left:-4px;border-radius:50%;
+  background:rgba(210,235,255,.6);filter:blur(3px);animation:smoke 1.6s ease-out forwards}
+@keyframes smoke{0%{opacity:.9;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-60px) translateX(10px) scale(4)}}
+
+.blow-dock{margin-top:20px;width:100%;max-width:324px;padding:15px 18px 16px;display:flex;flex-direction:column;align-items:center;gap:9px;
+  background:linear-gradient(160deg,rgba(18,9,44,.86),rgba(8,4,22,.92));backdrop-filter:blur(14px);
+  border:1px solid rgba(92,230,255,.42);border-radius:18px;box-shadow:0 14px 36px rgba(0,0,0,.55)}
+.blow-hint{text-align:center;font-size:14.5px;color:#f5f2ff}.blow-hint small{display:block;margin-top:4px;font-size:12px;color:#bfb8e8}
+.mic-st{font-size:11px;letter-spacing:1px;color:var(--ice);text-align:center}
+.mic-st.warn{color:var(--gold);cursor:pointer;text-decoration:underline}
+.meter{position:relative;width:100%;max-width:240px;height:7px;background:rgba(255,255,255,.08);border:1px solid rgba(92,230,255,.45);border-radius:999px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ice),var(--vio),var(--gold));transition:width .06s}
+.meter b{position:absolute;top:0;bottom:0;left:50%;width:2px;background:#fff;box-shadow:0 0 6px #fff;z-index:2}
+.sens-row{display:flex;align-items:center;gap:6px;font-size:11px;color:#b2aae0}
+.sens-btn{padding:2px 9px;font-size:11px;border:1px solid rgba(92,230,255,.35);background:transparent;color:#b2aae0;border-radius:999px}
+.sens-btn.on{border-color:var(--ice);background:rgba(92,230,255,.2);color:#fff}
+
+/* ---------- 3. VIP 结局页 ---------- */
+#s-final{justify-content:flex-start;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding-top:calc(62px + env(safe-area-inset-top));padding-bottom:44px}
+.final-wrap{width:100%;max-width:440px;margin:auto;display:flex;flex-direction:column;align-items:center;gap:20px}
+.panel{width:100%;position:relative;padding:18px 20px;background:linear-gradient(155deg,rgba(20,10,50,.86),rgba(8,4,24,.92));
+  border:1px solid rgba(92,230,255,.42);border-radius:18px;backdrop-filter:blur(10px);box-shadow:0 12px 36px rgba(0,0,0,.48)}
+.panel-h{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;letter-spacing:2px;color:var(--ice);
+  padding-bottom:10px;margin-bottom:12px;border-bottom:1px dashed rgba(92,230,255,.35)}
+.lvl-row{display:flex;align-items:center;justify-content:center;gap:16px;font-family:var(--mono);font-weight:900}
+#lvFrom{font-size:22px;color:#9d94cc;text-decoration:line-through}
+.arrow{color:var(--vio);font-size:20px}
+#lvTo{font-size:38px;color:var(--gold);text-shadow:0 0 18px rgba(255,226,138,.65)}
+.xp{margin-top:12px;height:10px;border-radius:999px;border:1px solid rgba(92,230,255,.55);padding:1px;overflow:hidden}
+.xp i{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,var(--ice),var(--vio),var(--gold));transition:width 2.2s cubic-bezier(.2,.8,.2,1)}
+.xp-t{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;color:#b8b0e6;margin-top:6px}
+.perks{margin-top:12px;font-size:13.5px;line-height:2;color:#eef2ff}
+.perks div{opacity:0;transform:translateX(-10px);transition:.5s}.perks div.on{opacity:1;transform:none}
+.perks b{color:var(--gold);font-weight:600}
+
+.msg{min-height:100px;font-size:15.5px;line-height:1.95;white-space:pre-wrap;word-break:break-word;color:#f5f4ff}
+.sign{text-align:right;margin-top:14px;font-size:15px;color:var(--ice);opacity:0;transition:opacity 1s}
+.sign.on{opacity:1}
+
+/* 星海信封 */
+.env-wrap{display:none;flex-direction:column;align-items:center;gap:12px;cursor:pointer;padding:6px 0}
+.env-wrap.on{display:flex;animation:pop .8s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+.env-tip{font-size:13px;letter-spacing:2px;color:var(--gold);text-shadow:0 0 10px rgba(255,226,138,.6);animation:blink 1.5s infinite}
+@keyframes blink{50%{opacity:.4}}
+.envelope{position:relative;width:274px;height:172px;border-radius:10px;perspective:800px;flex:none;
+  background:linear-gradient(135deg,#24115c,#100730);border:1.5px solid rgba(92,230,255,.72);box-shadow:0 12px 34px rgba(199,109,255,.4)}
+.env-wrap .envelope{animation:floaty 3s ease-in-out infinite}
+@keyframes floaty{50%{transform:translateY(-8px) rotate(-1deg)}}
+.envelope .pocket{position:absolute;left:0;top:0;width:100%;height:100%;z-index:3;pointer-events:none;border-radius:10px;overflow:hidden}
+.envelope .flap{position:absolute;left:0;right:0;top:0;height:62%;z-index:4;transform-origin:50% 0;transition:transform .7s ease-in-out,z-index 0s .35s}
+.envelope .flap svg{display:block;width:100%;height:100%;overflow:visible}
+.envelope .seal{position:absolute;left:50%;top:62%;width:50px;height:50px;margin:-25px 0 0 -25px;z-index:5;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-size:22px;color:#fff;transition:opacity .3s,transform .4s;
+  background:radial-gradient(circle at 35% 30%,#8af0ff,#5ce6ff 42%,#6f34c9);box-shadow:0 0 0 3px rgba(255,226,138,.5),0 0 22px var(--ice)}
+.envelope .to{position:absolute;left:16px;bottom:14px;z-index:4;font-size:12px;letter-spacing:1.5px;color:#d6d0f5}
+.envelope .to b{color:#fff;font-size:14px}
+.envelope .secret{position:absolute;right:14px;bottom:14px;z-index:4;font-family:var(--mono);font-size:9px;letter-spacing:1.5px;color:var(--gold);
+  border:1px solid rgba(255,226,138,.7);padding:2px 6px;border-radius:4px}
+.envelope .mini{position:absolute;left:14px;right:14px;top:8px;height:88%;z-index:2;border-radius:4px;
+  background:repeating-linear-gradient(180deg,#fdf6e7 0 13px,#e6dcc8 13px 14px);transition:transform .8s cubic-bezier(.3,1.3,.5,1)}
+
+/* VIP 典藏镭射票根 */
+.vip-stub{width:100%;aspect-ratio:1.68;position:relative;overflow:hidden;border-radius:16px;padding:18px 20px;cursor:pointer;
+  background:linear-gradient(135deg,#13093d 0%,#3a1470 48%,#0a204d 100%);border:1.5px solid rgba(92,230,255,.68);
+  box-shadow:0 16px 42px rgba(0,0,0,.6),0 0 26px rgba(92,230,255,.22);transition:transform .15s ease-out}
+.vip-stub::before{content:"";position:absolute;inset:-50%;pointer-events:none;
+  background:linear-gradient(115deg,transparent 35%,rgba(92,230,255,.35) 45%,rgba(199,109,255,.32) 52%,rgba(255,226,138,.25) 58%,transparent 68%);
+  transform:translateX(var(--shine,-30%));transition:transform .15s;mix-blend-mode:screen}
+.vip-stub::after{content:"";position:absolute;right:76px;top:12px;bottom:12px;border-right:1.5px dashed rgba(92,230,255,.4)}
+.stub-top{display:flex;justify-content:space-between;align-items:flex-start;padding-right:76px}
+.stub-brand{font-family:var(--mono);font-size:10px;letter-spacing:2.5px;color:var(--ice)}
+.stub-brand b{display:block;font-family:var(--serif);font-size:16px;color:#fff;margin-top:3px;letter-spacing:1.5px}
+.stub-thumb{position:absolute;right:14px;top:50%;transform:translateY(-50%);width:52px;height:52px;border-radius:50%;border:2px solid var(--gold);overflow:hidden;
+  background:rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;color:var(--ice);font-size:20px}
+.stub-thumb img{width:100%;height:100%;object-fit:cover;object-position:50% 25%;display:none}
+.stub-thumb img.on{display:block}
+.stub-name{position:absolute;left:20px;bottom:42px;font-family:var(--serif);font-size:24px;font-weight:700;color:#fff;letter-spacing:2px}
+.stub-meta{position:absolute;left:20px;bottom:14px;display:flex;gap:18px;font-family:var(--mono);font-size:10px;color:#cfc8f5}
+.stub-hint{font-size:11px;color:#c7c0ef;letter-spacing:1.5px;text-align:center;margin-top:-10px}
+.egg{display:none;border-color:rgba(255,226,138,.75)}.egg.on{display:block;animation:pop .6s cubic-bezier(.2,1.6,.4,1)}
+.btns{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.btns .star-btn{padding:11px 22px;font-size:13.5px}
+
+/* 信件阅读层 */
+.letter-view{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:calc(18px + env(safe-area-inset-top)) 14px calc(84px + env(safe-area-inset-bottom));
+  background:rgba(6,2,18,.88);backdrop-filter:blur(8px);opacity:0;visibility:hidden;transition:opacity .5s,visibility .5s}
+.letter-view.on{opacity:1;visibility:visible}
+.letter-view .envelope{position:absolute;transform:scale(1.12);transition:transform .7s,opacity .6s}
+.letter-view.open .envelope .flap{transform:rotateX(180deg);z-index:1}
+.letter-view.open .envelope .seal{opacity:0;transform:scale(1.6)}
+.letter-view.rise .envelope .mini{transform:translateY(-75%)}
+.letter-view.full .envelope{opacity:0;transform:scale(.8) translateY(80px)}
+.paper{position:relative;width:100%;max-width:460px;max-height:100%;display:flex;flex-direction:column;
+  background:#faf6ee;color:#221c3d;border-radius:10px;box-shadow:0 20px 60px rgba(0,0,0,.6),0 0 36px rgba(92,230,255,.28);
+  opacity:0;transform:translateY(40px) scale(.72);transition:opacity .6s,transform .7s cubic-bezier(.2,1.2,.4,1);pointer-events:none;user-select:text;-webkit-user-select:text}
+.letter-view.full .paper{opacity:1;transform:none;pointer-events:auto}
+.paper::before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:linear-gradient(90deg,var(--ice),var(--vio),var(--gold));border-radius:10px 10px 0 0}
+.paper-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:26px 24px 30px}
+.paper-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px}
+.stamp{width:58px;height:72px;padding:4px;background:#faf6ee;border:2px dashed #b9b2d6;transform:rotate(4deg)}
+.stamp div{width:100%;height:100%;background:linear-gradient(180deg,#1f0d54,#7b35d9);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#ffe28a;font-size:9px;text-align:center}
+.stamp div b{font-size:20px;color:#fff}
+.paper-meta{font-family:var(--mono);font-size:10px;letter-spacing:2px;color:#8a82ad;text-align:right}
+.paper-body{font-family:"KaiTi","STKaiti","楷体","Kaiti SC",serif;font-size:18px;line-height:36px;
+  background:repeating-linear-gradient(180deg,transparent 0 35px,rgba(92,150,220,.22) 35px 36px);background-attachment:local;min-height:180px}
+.paper-body .ln{min-height:36px;white-space:pre-wrap;word-break:break-word;opacity:0;transform:translateY(6px);transition:opacity .6s,transform .6s}
+.paper-body .ln.on{opacity:1;transform:none}
+.paper-body .dear{font-size:20px;font-weight:bold;color:#351873}
+.paper-body .indent{text-indent:2em}
+.paper-sign{text-align:right;margin-top:18px;font-family:"KaiTi","STKaiti","楷体",serif;font-size:19px;line-height:1.8;opacity:0;transition:opacity 1s;color:#351873}
+.paper-sign.on{opacity:1}
+.paper-sign small{display:block;font-family:var(--mono);font-size:11px;color:#8a82ad;letter-spacing:2px}
+.letter-close{position:absolute;bottom:calc(16px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);opacity:0;transition:opacity .5s .4s;pointer-events:none}
+.letter-view.full .letter-close{opacity:1;pointer-events:auto}
+
+/* ---------- 买家自助定制页 ---------- */
+#editor{justify-content:flex-start;overflow-y:auto;padding-top:26px;padding-bottom:50px}
+.ed{width:100%;max-width:480px;margin:auto;display:flex;flex-direction:column;gap:14px;padding:24px 18px;
+  background:rgba(12,6,34,.92);backdrop-filter:blur(12px);border:1px solid rgba(92,230,255,.42);border-radius:20px;user-select:text;-webkit-user-select:text}
+.ed h2{font-family:var(--serif);color:var(--ice);letter-spacing:2px;font-size:22px}
+.ed p{font-size:12.5px;color:#c7c0ef;line-height:1.7}
+.ed label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--ice)}
+.ed input,.ed textarea{font:15px var(--sans);color:#fff;background:rgba(8,4,22,.88);border:1px solid rgba(92,230,255,.4);border-radius:10px;padding:10px 12px;outline:none;resize:vertical}
+.ed input:focus,.ed textarea:focus{border-color:var(--gold);box-shadow:0 0 12px rgba(92,230,255,.3)}
+.code-box{display:flex;flex-direction:column;gap:8px;padding:12px;background:rgba(199,109,255,.1);border:1px solid rgba(199,109,255,.5);border-radius:12px}
+.code-row{display:flex;gap:8px}.code-row input{flex:1;min-width:0;text-transform:uppercase;font-family:var(--mono);letter-spacing:2px}
+.code-st{font-size:12px;color:#8af0ff}.code-st.err{color:#ff8fb8}
+.photo-box{display:flex;flex-direction:column;gap:10px;padding:12px;background:rgba(92,230,255,.06);border:1px dashed rgba(92,230,255,.45);border-radius:12px}
+.photo-prev{display:none;width:100%;height:160px;border-radius:10px;overflow:hidden;border:1px solid rgba(92,230,255,.5);background:#08041c}
+.photo-prev.on{display:block}
+.photo-prev img{width:100%;height:100%;object-fit:cover;object-position:50% 25%}
+.photo-meta{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#8af0ff}
+.mini-btn{padding:4px 10px;font-size:11px;border-radius:999px;border:1px solid var(--vio);background:rgba(199,109,255,.2);color:#fff}
+.pub-res{display:none;flex-direction:column;align-items:center;gap:14px;padding:18px 14px;background:rgba(92,230,255,.08);border:1.5px solid var(--ice);border-radius:16px;text-align:center}
+.pub-res.on{display:flex}
+.pub-url{width:100%;font-family:var(--mono);font-size:12px;color:#fff;background:#09041c;border:1px solid rgba(92,230,255,.5);border-radius:8px;padding:10px;word-break:break-all}
+.poster-cv{position:static;display:block;width:100%;max-width:300px;height:auto;border-radius:12px;border:1px solid rgba(92,230,255,.6);box-shadow:0 12px 32px rgba(0,0,0,.55)}
+.load-tip{font-size:14px;letter-spacing:2px;color:var(--ice)}
+</style>
+</head>
+<body>
+<canvas id="bgCv"></canvas>
+<canvas id="fxCv"></canvas>
+<div class="vignette"></div><div class="flash" id="flash"></div>
+<button class="music-btn" id="musicBtn" title="音乐">♪</button>
+<button class="back-edit" id="backEdit">← 返回编辑</button>
+
+<!-- 0. VIP 演唱会入场券 -->
+<section id="s-start" class="stage">
+  <div class="ticket-wrap">
+    <div class="ticket-top">
+      <div class="vip-pill">★ VIP CONCERT PASS · 星海入场券</div>
+      <div class="star-ring"><div class="star-inner"><span id="avIcon">★</span><img id="avImg" alt="舞台图"></div></div>
+      <div class="tour-title">星海之约</div>
+      <p class="tour-sub">今日主舞台主角：<b id="toNameStart"></b></p>
+    </div>
+    <div class="ticket-cut"><i></i></div>
+    <div class="ticket-bot">
+      <div class="seat-row">
+        <span>INVITED BY<b id="fromName"></b></span>
+        <span>SEAT<b>VIP · 01</b></span>
+        <span>DATE<b id="tDate"></b></span>
+      </div>
+      <button id="btnStart" class="star-btn">★ 检票步入星海</button>
+    </div>
+  </div>
+</section>
+
+<!-- 1. 互动点亮应援星海 -->
+<section id="s-cheer" class="stage">
+  <div class="cheer-head">
+    <div class="vip-pill">★ STAGE LIGHT-UP · 点亮星海</div>
+    <div class="cheer-title">为 <span id="cheerName"></span> 点亮整片星海</div>
+    <div class="cheer-sub">连续点击应援棒，唤醒全场应援灯</div>
+    <div class="cheer-pct" id="cheerPct">0%</div>
+  </div>
+  <div class="cheer-slogan" id="cheerSlogan">★ 永远闪耀，顶峰相见！</div>
+  <div class="stick-zone" id="stickZone">
+    <div class="stick-ring"></div>
+    <div class="lightstick" id="lightstick">
+      <div class="stick-orb">★</div>
+      <div class="stick-neck"></div>
+      <div class="stick-handle"></div>
+    </div>
+  </div>
+  <div class="cheer-bar-wrap">
+    <div class="cheer-bar"><i id="cheerBar"></i></div>
+    <div class="cheer-sub" id="cheerTip">点击应援棒（0 / 5）</div>
+  </div>
+</section>
+
+<!-- 2. 星海安可许愿蛋糕 -->
+<section id="s-main" class="stage">
+  <div class="hud-top"><span>STARLIGHT // ENCORE</span><span id="clock">--:--:--</span></div>
+  <h1 class="hb-st">HAPPY BIRTHDAY</h1>
+  <span class="to-st" id="toName"></span>
+  <div class="cake">
+    <div class="plate"></div>
+    <div class="tier t1"></div>
+    <div class="tier t2"></div>
+    <div class="candles" id="candles"></div>
+  </div>
+  <div class="blow-dock">
+    <div class="blow-hint" id="blowHint">🎤 在整片星海下许愿，对着屏幕 <b style="color:var(--ice)">吹气</b><small>或者 · 点击蜡烛熄灭它们</small></div>
+    <div class="mic-st" id="micSt">● 正在连接麦克风...</div>
+    <div class="meter"><i id="meter"></i><b id="meterTh"></b></div>
+    <div class="sens-row"><span>灵敏度</span><button class="sens-btn on" data-s="0.72">高</button><button class="sens-btn" data-s="1.15">中</button><button class="sens-btn" data-s="1.8">低</button></div>
+  </div>
+</section>
+
+<!-- 3. VIP 安可结局页 -->
+<section id="s-final" class="stage">
+  <div class="final-wrap">
+    <div class="vip-pill">★ ENCORE COMPLETE · 全场星海为你常亮</div>
+
+    <div class="panel">
+      <div class="panel-h"><span>STAR LEVEL UP</span><span>闪耀值升级</span></div>
+      <div class="lvl-row"><span id="lvFrom"></span><span class="arrow">➜</span><span id="lvTo"></span></div>
+      <div class="xp"><i id="xp"></i></div>
+      <div class="xp-t"><span>STARLIGHT</span><span id="xpT">0 / 365 DAYS</span></div>
+      <div class="perks" id="perks"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-h"><span id="msgHead">ENCORE //</span><span>★ 已点亮</span></div>
+      <div class="msg" id="msg"></div>
+      <div class="sign" id="sign"></div>
+    </div>
+
+    <div class="env-wrap" id="envWrap">
+      <div class="env-tip">💌 来自星海的专属信件 · 点击拆开</div>
+      <div class="envelope">
+        <div class="mini"></div><svg class="pocket" viewBox="0 0 270 170" preserveAspectRatio="none"><path d="M0,0 L135,98 L270,0 L270,170 L0,170 Z" fill="#1a0c4a"/><path d="M0,170 L112,82 M270,170 L158,82" stroke="rgba(92,230,255,.4)" stroke-width="1.2" fill="none"/><path d="M0,0 L135,98 L270,0" stroke="#5ce6ff" stroke-width="1.5" fill="none" vector-effect="non-scaling-stroke"/></svg><div class="flap"><svg viewBox="0 0 270 106" preserveAspectRatio="none"><path d="M0,0 L270,0 L135,106 Z" fill="#2c146e" stroke="#c76dff" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg></div><div class="seal">★</div>
+        <div class="to">TO: <b class="envTo"></b></div><div class="secret">VIP PASS</div>
+      </div>
+    </div>
+
+    <div class="vip-stub" id="vipStub">
+      <div class="stub-top"><div class="stub-brand">VIP CONCERT TICKET<b>VIP 典藏纪念票根</b></div></div>
+      <div class="stub-thumb"><span id="stubIcon">★</span><img id="stubImg" alt="舞台"></div>
+      <div class="stub-name" id="chipName"></div>
+      <div class="stub-meta"><span id="chipDate"></span><span>SEAT VIP-01</span><span id="chipSN"></span></div>
+    </div>
+    <div class="stub-hint" id="chipHint">★ 截图收藏你的 VIP 演唱会纪念票根</div>
+
+    <div class="panel egg" id="egg">
+      <div class="panel-h"><span>★ HIDDEN ENCORE</span><span>隐藏安可彩蛋</span></div>
+      <div class="msg" id="eggMsg" style="min-height:0"></div>
+    </div>
+
+    <div class="btns">
+      <button class="star-btn ghost" id="btnReplay">↻ 再许一次愿</button>
+      <button class="star-btn" id="btnFire">✦ 燃放星海烟花</button>
+    </div>
+  </div>
+</section>
+
+<!-- 信件阅读层 -->
+<div class="letter-view" id="letterView">
+  <div class="envelope">
+    <div class="mini"></div><svg class="pocket" viewBox="0 0 270 170" preserveAspectRatio="none"><path d="M0,0 L135,98 L270,0 L270,170 L0,170 Z" fill="#1a0c4a"/><path d="M0,170 L112,82 M270,170 L158,82" stroke="rgba(92,230,255,.4)" stroke-width="1.2" fill="none"/><path d="M0,0 L135,98 L270,0" stroke="#5ce6ff" stroke-width="1.5" fill="none" vector-effect="non-scaling-stroke"/></svg><div class="flap"><svg viewBox="0 0 270 106" preserveAspectRatio="none"><path d="M0,0 L270,0 L135,106 Z" fill="#2c146e" stroke="#c76dff" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg></div><div class="seal">★</div>
+    <div class="to">TO: <b class="envTo"></b></div><div class="secret">VIP PASS</div>
+  </div>
+  <div class="paper">
+    <div class="paper-scroll" id="paperScroll">
+      <div class="paper-head">
+        <div class="stamp"><div><b>★</b>STAR<br>LIVE</div></div>
+        <div class="paper-meta">VIP ENCORE LETTER<br><span id="pmDate"></span></div>
+      </div>
+      <div class="paper-body" id="paperBody"></div>
+      <div class="paper-sign" id="paperSign"></div>
+    </div>
+  </div>
+  <button class="star-btn ghost letter-close" id="letterClose">收起信件 ✕</button>
+</div>
+
+<!-- 买家自助定制页（?make / ?code=XXXX） -->
+<section id="editor" class="stage">
+  <div class="ed">
+    <h2>★ 追星演唱会星海生贺 · 自助定制</h2>
+    <p>自由上传自备爱豆美图/舞台饭拍/闺蜜合照（完全自助不侵权），自定义专属应援口号与亲笔长信 → 预览满意后一键生成手机秒开链接与星海二维码海报！</p>
+
+    <div class="code-box">
+      <label>兑换码 / 卡密（下单获取）
+        <div class="code-row">
+          <input id="e-code" placeholder="例：NC-XXXX-XXXX" maxlength="20">
+          <button type="button" class="star-btn ghost" id="e-verify" style="padding:8px 16px;font-size:12px">验证</button>
+        </div>
+      </label>
+      <div class="code-st" id="codeSt">请输入兑换码，验证通过后即可在线生成专属链接</div>
+    </div>
+
+    <div class="photo-box">
+      <label>上传主舞台美图 / 爱豆饭拍 / 合照（自动融入演唱会大屏与 VIP 票根）
+        <input id="e-photo" type="file" accept="image/*">
+      </label>
+      <div class="photo-prev" id="e-photo-prev"><img id="e-photo-img" alt="预览"></div>
+      <div class="photo-meta"><span id="e-photo-info">未上传图片（使用默认紫钻星海舞台）</span><button type="button" class="mini-btn" id="e-photo-del" style="display:none">清除图片</button></div>
+    </div>
+
+    <label>主角名字（寿星或爱豆）<input id="e-to" maxlength="12" placeholder="例：小星"></label>
+    <label>送礼人 / 粉丝署名<input id="e-from" maxlength="20" placeholder="例：永远的前排女孩"></label>
+    <label>年龄（可选，用于闪耀值升级）<input id="e-age" type="number" min="1" max="150" placeholder="例：23"></label>
+    <label>演出/生日日期（可选）<input id="e-date" placeholder="例：2026.12.06"></label>
+    <label>专属应援口号（点亮星海时屏幕飘出的口号）<input id="e-opening" maxlength="80" placeholder="例：星海为你常亮，我们顶峰相见！"></label>
+    <label>安可短祝福<textarea id="e-msg" rows="4" placeholder="想说的话，可以换行"></textarea></label>
+    <label>信件称呼（可选）<input id="e-dear" maxlength="30" placeholder="例：致闪闪发光的小星："></label>
+    <label>亲笔长信正文（可自由编辑，留空则不出现信封）<textarea id="e-letter" rows="8" placeholder="想对 TA 说的长长的话，空一行自动分段"></textarea></label>
+    <label>隐藏彩蛋（可选，连点 VIP 票根 5 次解锁）<textarea id="e-egg" rows="2" placeholder="例：祝今年演唱会次次抢到前排 VIP！"></textarea></label>
+
+    <div class="btns">
+      <button class="star-btn" id="e-publish">★ 生成手机专属链接</button>
+      <button class="star-btn ghost" id="e-prev">▶ 实时预览</button>
+    </div>
+
+    <div class="pub-res" id="pubRes">
+      <h3 style="color:var(--ice)">★ 专属星海应援已上线！</h3>
+      <p>复制下方链接发微信，或保存星海 VIP 二维码海报：</p>
+      <div class="pub-url" id="pubUrl"></div>
+      <div class="btns">
+        <button class="star-btn" id="pubCopy">复制专属链接</button>
+        <button class="star-btn ghost" id="pubOpen">▶ 打开成品</button>
+      </div>
+      <canvas class="poster-cv" id="posterCv" width="600" height="860"></canvas>
+      <div class="btns"><button class="star-btn ghost" id="pubSaveQr">⬇ 保存星海二维码海报</button></div>
+    </div>
+  </div>
+</section>
+
+<section id="s-load" class="stage"><div class="load-tip" id="loadTip">★ 正在检票进入星海舞台...</div></section>
+
+<script>
+(() => {
+const $ = s => document.querySelector(s);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const today = () => { const t = new Date(); return `${t.getFullYear()}.${String(t.getMonth() + 1).padStart(2, '0')}.${String(t.getDate()).padStart(2, '0')}`; };
+
+const D = {
+  product: 'idol', to: '小星', from: '永远的前排女孩', age: '23', date: '', egg: '祝今年次次抢到前排 VIP，好运永远站在你这边 ★',
+  opening: '星海为你常亮，我们顶峰相见！',
+  msg: '生日快乐，永远闪耀的主角！\n愿你走过的每一步都自带追光，\n抬头有漫天星海，身旁有永远为你欢呼的人。',
+  dear: '',
+  letter: '很高兴在茫茫人海里遇见闪闪发光的你。\n\n每一次看到你站在舞台光束里，或者认真热爱生活的样子，都觉得这个世界又变得明亮了一点。\n\n新的一岁，愿所有的掌声、鲜花与好运都奔你而来。无论走多远，台下永远有一片只属于你的璀璨星海。\n\n生日快乐，我们顶峰相见！',
+  photo: ''
+};
+const KEYS = ['to', 'from', 'age', 'date', 'opening', 'msg', 'egg', 'dear', 'letter'];
+const q = new URLSearchParams(location.search);
+
+/* ================= 演唱会合成器钢琴音频 ================= */
+let AC, master, musicBus, musicOn = true, bgTimer = null, melodyPlaying = false;
+const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+function initAudio() {
+  if (AC) return;
+  try {
+    AC = new (window.AudioContext || window.webkitAudioContext)();
+    master = AC.createGain(); master.gain.value = .62; master.connect(AC.destination);
+    musicBus = AC.createGain(); musicBus.gain.value = .52;
+    const dl = AC.createDelay(); dl.delayTime.value = .28; const fb = AC.createGain(); fb.gain.value = .32;
+    musicBus.connect(master); musicBus.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(master);
+  } catch (e) {}
+}
+function note(f, d = .45, type = 'triangle', v = .055, when = 0, dest) {
+  if (!AC) return;
+  const t = AC.currentTime + when, o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+  o.connect(g); g.connect(dest || master); o.start(t); o.stop(t + d + .05);
+}
+const sfx = {
+  cheer: n => { note(mtof(64 + n * 3), .4, 'triangle', .07); note(mtof(76 + n * 3), .5, 'sine', .04, .05); },
+  blow: () => { if (!AC) return; const n = AC.createBufferSource(), b = AC.createBuffer(1, AC.sampleRate * .35, AC.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+    const f = AC.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 900; const g = AC.createGain(); g.gain.value = .22;
+    n.buffer = b; n.connect(f); f.connect(g); g.connect(master); n.start(); },
+  boom: () => { note(rnd(65, 95), .45, 'sine', .2); note(rnd(1600, 2400), .25, 'sine', .03, .02); },
+  up: () => { [72, 76, 79, 84, 88].forEach((n, i) => note(mtof(n), .35, 'triangle', .05, i * .07)); }
+};
+const PROG = [[62, 66, 69, 74], [59, 62, 66, 71], [55, 59, 62, 67], [57, 61, 64, 69]];
+let bgStep = 0;
+function startStageBgm() {
+  if (bgTimer || !AC) return;
+  bgTimer = setInterval(() => {
+    if (!musicOn || melodyPlaying) { bgStep++; return; }
+    const bar = Math.floor(bgStep / 8) % 4, s = bgStep % 8, ch = PROG[bar];
+    note(mtof(ch[s % 4] + (s >= 4 ? 12 : 0)), .65, 'triangle', .04, 0, musicBus);
+    if (s % 4 === 0) note(mtof(ch[0] - 12), .9, 'sine', .07, 0, musicBus);
+    bgStep++;
+  }, 210);
+}
+function playEncoreHB() {
+  if (!AC || !musicOn) return;
+  const N = [67, 67, 69, 67, 72, 71, 67, 67, 69, 67, 74, 72, 67, 67, 79, 76, 72, 71, 69, 77, 77, 76, 72, 74, 72];
+  const L = [.75, .25, 1, 1, 1, 2, .75, .25, 1, 1, 1, 2, .75, .25, 1, 1, 1, 1, 2, .75, .25, 1, 1, 1, 3];
+  const B = .42; let t = 0; melodyPlaying = true;
+  N.forEach((n, i) => { const d = L[i] * B; note(mtof(n + 12), d * 1.1, 'triangle', .06, t, musicBus); note(mtof(n), d * 1.0, 'sine', .04, t, musicBus); t += d; });
+  setTimeout(() => melodyPlaying = false, t * 1000 + 300);
+}
+const mBtn = $('#musicBtn');
+mBtn.onclick = () => { musicOn = !musicOn; mBtn.classList.toggle('off', !musicOn); };
+
+/* ================= 演唱会舞台聚光灯 + 应援星海 Canvas ================= */
+const bgCv = $('#bgCv'), cx = bgCv.getContext('2d'), fxCv = $('#fxCv'), fc = fxCv.getContext('2d');
+let W, H, DPR, stars = [], sticks = [], P = [], t0 = performance.now(), lookX = 0, lookY = 0, tLookX = 0, tLookY = 0;
+let seaPower = .35; // 应援星海亮度（点亮阶段从 0.35 升到 1.0）
+let photoImg = null, photoLayer = null;
+function buildPhotoLayer() {
+  if (!photoImg || !W || !H) { photoLayer = null; return; }
+  const ph = Math.round(H * .82);
+  const c = document.createElement('canvas'); c.width = W * DPR; c.height = ph * DPR;
+  const g = c.getContext('2d'); g.scale(DPR, DPR);
+  const ir = photoImg.width / photoImg.height, cr = W / ph;
+  let dw = W, dh = ph, dx = 0, dy = 0;
+  if (ir > cr) { dw = ph * ir; dx = (W - dw) / 2; } else { dh = W / ir; dy = (ph - dh) * .25; }
+  g.drawImage(photoImg, dx, dy, dw, dh);
+  g.globalCompositeOperation = 'soft-light';
+  const rg = g.createLinearGradient(0, 0, W, ph);
+  rg.addColorStop(0, 'rgba(92,230,255,.22)'); rg.addColorStop(.55, 'rgba(199,109,255,.24)'); rg.addColorStop(1, 'rgba(14,8,44,.42)');
+  g.fillStyle = rg; g.fillRect(0, 0, W, ph);
+  g.globalCompositeOperation = 'destination-in';
+  const vg = g.createLinearGradient(0, 0, 0, ph);
+  vg.addColorStop(0, 'rgba(0,0,0,.6)'); vg.addColorStop(.14, 'rgba(0,0,0,1)'); vg.addColorStop(.68, 'rgba(0,0,0,.92)'); vg.addColorStop(.92, 'rgba(0,0,0,.18)'); vg.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = vg; g.fillRect(0, 0, W, ph);
+  photoLayer = c;
+}
+function loadPhoto(src) {
+  const av = $('#avImg'), avI = $('#avIcon'), si = $('#stubImg'), siI = $('#stubIcon');
+  if (!src) { photoImg = null; photoLayer = null; av.classList.remove('on'); avI.style.display = ''; si.classList.remove('on'); siI.style.display = ''; return; }
+  av.src = src; av.classList.add('on'); avI.style.display = 'none';
+  si.src = src; si.classList.add('on'); siI.style.display = 'none';
+  const img = new Image(); img.onload = () => { photoImg = img; buildPhotoLayer(); }; img.src = src;
+}
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
+  [bgCv, fxCv].forEach(c => { c.width = W * DPR; c.height = H * DPR; });
+  cx.setTransform(DPR, 0, 0, DPR, 0, 0); fc.setTransform(DPR, 0, 0, DPR, 0, 0);
+  stars = Array.from({ length: 75 }, () => ({ x: rnd(0, W), y: rnd(0, H * .75), r: rnd(.8, 2.4), ph: rnd(0, 6.28), sp: rnd(1.5, 4) }));
+  sticks = Array.from({ length: 80 }, () => ({ x: rnd(0, W), y: rnd(H * .74, H * .99), ph: rnd(0, 6.28), c: pick(['#5ce6ff', '#c76dff', '#ffe28a', '#ff74b8', '#ffffff']), r: rnd(2, 4.2) }));
+  buildPhotoLayer();
+}
+resize(); addEventListener('resize', () => { clearTimeout(resize.t); resize.t = setTimeout(resize, 200); });
+function burst(x, y, n = 75) {
+  const cols = ['#5ce6ff', '#c76dff', '#ffe28a', '#ffffff'];
+  for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, s = rnd(1, 6); P.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 1, c: pick(cols), dec: rnd(.009, .018), sz: rnd(2, 3.8) }); }
+  sfx.boom();
+}
+async function fireworks(count = 8) { for (let i = 0; i < count; i++) { burst(rnd(W * .16, W * .84), rnd(H * .12, H * .44)); await sleep(rnd(240, 480)); } }
+function loop(now) {
+  const t = (now - t0) / 1000;
+  lookX += (tLookX - lookX) * .06; lookY += (tLookY - lookY) * .06;
+  const bg = cx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#040212'); bg.addColorStop(.52, '#130838'); bg.addColorStop(.84, '#240e57'); bg.addColorStop(1, '#070317');
+  cx.fillStyle = bg; cx.fillRect(0, 0, W, H);
+  // 舞台体积聚光灯
+  cx.save(); cx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 3; i++) {
+    const bx = W * (.18 + i * .32), ang = Math.sin(t * (.55 + i * .18) + i * 2) * .36;
+    cx.save(); cx.translate(bx, H); cx.rotate(ang);
+    const sg = cx.createLinearGradient(0, 0, 0, -H * 1.15);
+    sg.addColorStop(0, i === 1 ? `rgba(199,109,255,${.28 * seaPower})` : `rgba(92,230,255,${.26 * seaPower})`);
+    sg.addColorStop(1, 'rgba(0,0,0,0)');
+    cx.fillStyle = sg; cx.beginPath(); cx.moveTo(-16, 0); cx.lineTo(-145, -H * 1.15); cx.lineTo(145, -H * 1.15); cx.lineTo(16, 0); cx.closePath(); cx.fill();
+    cx.restore();
+  }
+  cx.restore();
+  if (photoLayer) {
+    const br = 1 + Math.sin(t * 1.3) * .01;
+    const pw = W * br, ph = H * .82 * br;
+    cx.save(); cx.globalAlpha = .86; cx.drawImage(photoLayer, (W - pw) / 2 - lookX * 10, (H * .82 - ph) / 2 - lookY * 6, pw, ph); cx.restore();
+  }
+  // 4 芒钻石星
+  stars.forEach(s => {
+    const al = .2 + .8 * Math.abs(Math.sin(t * s.sp + s.ph));
+    cx.save(); cx.globalAlpha = al; cx.fillStyle = s.r > 1.8 ? '#5ce6ff' : '#fff';
+    cx.translate(s.x, s.y);
+    if (s.r > 1.9) { cx.beginPath(); cx.moveTo(0, -5); cx.lineTo(1.2, -1.2); cx.lineTo(5, 0); cx.lineTo(1.2, 1.2); cx.lineTo(0, 5); cx.lineTo(-1.2, 1.2); cx.lineTo(-5, 0); cx.lineTo(-1.2, -1.2); cx.closePath(); cx.fill(); }
+    else { cx.beginPath(); cx.arc(0, 0, s.r, 0, 7); cx.fill(); }
+    cx.restore();
+  });
+  // 底部挥动应援星海
+  cx.save(); cx.globalCompositeOperation = 'lighter';
+  sticks.forEach(st => {
+    const sx = st.x + Math.sin(t * 2.8 + st.ph) * 9, sy = st.y + Math.cos(t * 2.8 + st.ph) * 4;
+    const g = cx.createRadialGradient(sx, sy, 0, sx, sy, st.r * 5.2);
+    g.addColorStop(0, st.c); g.addColorStop(1, 'rgba(0,0,0,0)');
+    cx.globalAlpha = (.35 + .45 * Math.sin(t * 3 + st.ph)) * seaPower; cx.fillStyle = g;
+    cx.beginPath(); cx.arc(sx, sy, st.r * 5.2, 0, 7); cx.fill();
+  });
+  cx.restore();
+  fc.globalCompositeOperation = 'destination-out'; fc.fillStyle = 'rgba(0,0,0,.22)'; fc.fillRect(0, 0, W, H);
+  fc.globalCompositeOperation = 'lighter';
+  P.forEach(p => { p.vx *= .975; p.vy = p.vy * .975 + .05; p.x += p.vx; p.y += p.vy; p.life -= p.dec;
+    fc.globalAlpha = Math.max(p.life, 0); fc.fillStyle = p.c; fc.beginPath(); fc.arc(p.x, p.y, p.sz, 0, 7); fc.fill(); });
+  fc.globalAlpha = 1; P = P.filter(p => p.life > 0);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+function go(id) { document.querySelectorAll('.stage').forEach(s => s.classList.remove('active')); $(id).classList.add('active'); }
+function applyData() {
+  if (!D.date) D.date = today();
+  $('#fromName').textContent = D.from || '你的粉丝';
+  $('#toNameStart').textContent = D.to || '你';
+  $('#cheerName').textContent = D.to || '你';
+  $('#toName').textContent = D.to || '你';
+  $('#tDate').textContent = D.date;
+  $('#chipName').textContent = D.to || '你';
+  $('#chipDate').textContent = D.date;
+  $('#pmDate').textContent = D.date;
+  document.querySelectorAll('.envTo').forEach(el => el.textContent = D.to || '你');
+  $('#chipHint').textContent = D.egg ? '★ 截图收藏 VIP 票根 · 票根里好像藏着安可彩蛋…' : '★ 截图收藏你的 VIP 演唱会纪念票根';
+  let hh = 2166136261; for (const c of (D.to || '') + D.date) { hh ^= c.charCodeAt(0); hh = Math.imul(hh, 16777619); }
+  $('#chipSN').textContent = 'VIP-' + (hh >>> 0).toString(16).toUpperCase().padStart(8, '0').slice(0, 6);
+  loadPhoto(D.photo || '');
+}
+applyData();
+setInterval(() => { $('#clock').textContent = new Date().toTimeString().slice(0, 8); }, 1000);
+
+/* ================= 1. 互动点亮星海 ================= */
+let cheerCnt = 0;
+function startCheer() {
+  cheerCnt = 0; seaPower = .32;
+  $('#cheerPct').textContent = '0%'; $('#cheerBar').style.width = '0%';
+  $('#cheerTip').textContent = '点击应援棒（0 / 5）';
+  go('#s-cheer'); mBtn.classList.add('show'); startStageBgm();
+}
+$('#stickZone').onclick = () => {
+  if (cheerCnt >= 5) return;
+  cheerCnt++;
+  const pct = cheerCnt * 20;
+  seaPower = .32 + (cheerCnt / 5) * .78;
+  $('#cheerPct').textContent = pct + '%';
+  $('#cheerBar').style.width = pct + '%';
+  $('#cheerTip').textContent = cheerCnt < 5 ? `继续挥动应援棒（${cheerCnt} / 5）` : '★ 全场星海已 100% 点亮！';
+  const ls = $('#lightstick'); ls.classList.add('wave'); setTimeout(() => ls.classList.remove('wave'), 180);
+  sfx.cheer(cheerCnt);
+  burst(rnd(W * .25, W * .75), rnd(H * .22, H * .48), 45);
+  const slogans = ['★ 永远闪耀！', '★ 生日快乐！', `★ ${D.to} 最棒！`, '★ 全场星海为你而亮！', `★ ${D.opening || '顶峰相见！'}`];
+  const sl = $('#cheerSlogan'); sl.textContent = slogans[cheerCnt - 1];
+  sl.classList.remove('pop'); void sl.offsetWidth; sl.classList.add('pop');
+  if (cheerCnt === 5) {
+    const f = $('#flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on');
+    setTimeout(enterMain, 1100);
+  }
+};
+
+/* ================= 2. 吹蜡烛 ================= */
+const CANDLES = 5; let done = false, micStream = null, sensMult = .72;
+document.querySelectorAll('.sens-btn').forEach(b => b.onclick = () => {
+  sensMult = parseFloat(b.dataset.s);
+  document.querySelectorAll('.sens-btn').forEach(x => x.classList.toggle('on', x === b));
+});
+function buildCandles() {
+  const box = $('#candles'); box.innerHTML = '';
+  for (let i = 0; i < CANDLES; i++) { const c = document.createElement('div'); c.className = 'candle'; c.innerHTML = '<div class="flame"></div>'; c.onclick = () => blowOut(c); box.appendChild(c); }
+}
+function blowOut(c) {
+  if (done || !c || c.classList.contains('out')) return;
+  c.classList.add('out'); sfx.blow();
+  if (document.querySelectorAll('.candle:not(.out)').length === 0) { done = true; setTimeout(celebrate, 900); }
+}
+function stopMic() { if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; } }
+async function initMic() {
+  const st = $('#micSt'), meter = $('#meter'), thEl = $('#meterTh'); stopMic();
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { st.className = 'mic-st warn'; st.textContent = '⚠ 当前环境不支持麦克风 · 点击蜡烛熄灭'; return; }
+  try {
+    initAudio(); if (AC && AC.state === 'suspended') await AC.resume();
+    micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    const src = AC.createMediaStreamSource(micStream), an = AC.createAnalyser(); an.fftSize = 1024; an.smoothingTimeConstant = .4; src.connect(an);
+    const tBuf = new Uint8Array(an.fftSize), root = document.documentElement;
+    let calib = 30, noisePeak = .006, noiseFloor = .004, charge = 0, cool = 0;
+    st.className = 'mic-st'; st.onclick = null; st.textContent = '● 正在校准环境音...';
+    const tick = () => {
+      if (done || !micStream) { stopMic(); meter.style.width = 0; root.style.setProperty('--wind', '0deg'); root.style.setProperty('--windS', 0); return; }
+      an.getByteTimeDomainData(tBuf); let s = 0; for (let i = 0; i < tBuf.length; i++) { const x = (tBuf[i] - 128) / 128; s += x * x; }
+      const rms = Math.sqrt(s / tBuf.length);
+      if (calib > 0) { noisePeak = Math.max(noisePeak, rms); noiseFloor += rms / 30; calib--; if (calib === 0) st.textContent = '● 麦克风就绪 · 轻吹即可（超过白线即灭）'; }
+      else {
+        const thresh = Math.min(.09, Math.max(.016, noisePeak * 1.45 + .007)) * sensMult;
+        const maxScale = Math.max(.04, thresh * 2.1);
+        meter.style.width = Math.min(rms / maxScale, 1) * 100 + '%';
+        thEl.style.left = Math.min(thresh / maxScale, .9) * 100 + '%';
+        const ratio = Math.max(0, (rms - noiseFloor) / (thresh - noiseFloor + .001));
+        root.style.setProperty('--wind', Math.min(ratio * 28, 42) + 'deg'); root.style.setProperty('--windS', Math.min(ratio * .35, .52));
+        if (cool > 0) cool--;
+        else if (rms > thresh) { charge += rms > thresh * 1.5 ? 2.5 : 1.2; st.textContent = '💨 检测到吹气！继续吹...'; if (charge >= 5) { blowOut(document.querySelector('.candle:not(.out)')); charge = 0; cool = 14; } }
+        else { charge = Math.max(0, charge - .5); if (charge === 0) st.textContent = '● 麦克风就绪 · 轻吹即可（超过白线即灭）'; }
+      }
+      requestAnimationFrame(tick);
+    };
+    tick();
+  } catch (e) { st.className = 'mic-st warn'; st.textContent = '🎤 点击此处授权麦克风吹气（或直接点蜡烛）'; st.onclick = () => initMic(); }
+}
+function enterMain() { done = false; buildCandles(); go('#s-main'); initMic(); }
+
+/* ================= 3. VIP 结局 + 信件 ================= */
+async function celebrate() {
+  const f = $('#flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on');
+  fireworks(9); playEncoreHB();
+  await sleep(1400);
+  go('#s-final'); $('#s-final').scrollTop = 0; $('#envWrap').classList.remove('on');
+  const curAge = parseInt(D.age, 10), hasAge = !isNaN(curAge) && curAge > 0;
+  $('#lvFrom').textContent = hasAge ? 'LV.' + (curAge - 1) : 'LV.99';
+  $('#lvTo').textContent = hasAge ? 'LV.' + curAge : 'STAR';
+  $('#xp').style.width = 0; $('#xpT').textContent = '0 / 365 DAYS';
+  await sleep(400); $('#xp').style.width = '100%';
+  let d = 0; const xi = setInterval(() => { d = Math.min(365, d + 10); $('#xpT').textContent = d + ' / 365 DAYS'; if (d >= 365) { clearInterval(xi); sfx.up(); } }, 50);
+  const perks = [['闪耀值', '+999（已溢出）'], ['全场应援星海', '永久常亮'], ['解锁席位', '「VIP 终身前排」'], ['抢票好运 Buff', '持续 365 天']];
+  const pk = $('#perks'); pk.innerHTML = '';
+  perks.forEach(([a, b]) => { const div = document.createElement('div'); div.innerHTML = `★ ${a} <b>${b}</b>`; pk.appendChild(div); });
+  await sleep(1800);
+  for (const div of pk.children) { div.classList.add('on'); await sleep(300); }
+  $('#msgHead').textContent = 'ENCORE // ' + D.from;
+  const m = $('#msg'), sg = $('#sign'); m.textContent = ''; sg.classList.remove('on'); sg.textContent = '—— ' + D.from;
+  for (const ch of D.msg) { m.textContent += ch; await sleep(ch === '\n' ? 220 : 50); }
+  sg.classList.add('on');
+  if (D.letter && D.letter.trim()) {
+    await sleep(700); $('#envWrap').classList.add('on'); sfx.up();
+    setTimeout(() => $('#envWrap').scrollIntoView({ behavior: 'smooth', block: 'center' }), 250);
+  }
+}
+let letterBusy = false;
+$('#envWrap').onclick = async () => {
+  if (letterBusy) return; letterBusy = true;
+  const lv = $('#letterView'), body = $('#paperBody'), sign = $('#paperSign');
+  body.innerHTML = ''; sign.classList.remove('on'); $('#paperScroll').scrollTop = 0;
+  const lines = [];
+  const dear = document.createElement('div'); dear.className = 'ln dear'; dear.textContent = D.dear || `致闪闪发光的${D.to}：`; lines.push(dear);
+  D.letter.replace(/\r/g, '').split('\n').forEach(t => { const el = document.createElement('div'); el.className = 'ln' + (t.trim() ? ' indent' : ''); el.textContent = t.trim(); lines.push(el); });
+  lines.forEach(el => body.appendChild(el));
+  sign.innerHTML = ''; const s1 = document.createElement('div'); s1.textContent = D.from; const s2 = document.createElement('small'); s2.textContent = D.date; sign.append(s1, s2);
+  lv.className = 'letter-view on'; sfx.cheer(2);
+  await sleep(420); lv.classList.add('open');
+  await sleep(700); lv.classList.add('rise');
+  await sleep(780); lv.classList.add('full');
+  await sleep(420);
+  for (let i = 0; i < lines.length; i++) { lines[i].classList.add('on'); await sleep(i < 14 ? 140 : 35); }
+  sign.classList.add('on'); letterBusy = false;
+};
+$('#letterClose').onclick = () => { $('#letterView').className = 'letter-view'; letterBusy = false; };
+
+let taps = 0, tapT;
+$('#vipStub').onclick = () => {
+  if (!D.egg) return;
+  taps++; clearTimeout(tapT); tapT = setTimeout(() => taps = 0, 1200);
+  note(700 + taps * 120, .15, 'triangle', .04);
+  if (taps >= 5) { taps = 0; $('#eggMsg').textContent = D.egg; $('#egg').classList.add('on'); burst(W / 2, H * .35, 90); setTimeout(() => $('#egg').scrollIntoView({ behavior: 'smooth', block: 'center' }), 200); }
+};
+addEventListener('mousemove', e => {
+  const rx = -(e.clientY / H - .5) * 12, ry = (e.clientX / W - .5) * 16;
+  tLookX = ry / 18; tLookY = -rx / 14;
+  $('#vipStub').style.transform = `perspective(800px) rotateX(${rx}deg) rotateY(${ry}deg)`;
+  $('#vipStub').style.setProperty('--shine', (ry * 6) + '%');
+});
+
+$('#btnStart').onclick = () => { initAudio(); if (AC && AC.state === 'suspended') AC.resume(); sfx.cheer(3); startCheer(); };
+$('#btnReplay').onclick = () => { $('#egg').classList.remove('on'); enterMain(); };
+$('#btnFire').onclick = () => fireworks(6);
+
+/* ================= 标准二维码 + 星海 VIP 海报 ================= */
+function makeQR(text) {
+  const bytes = [...new TextEncoder().encode(text)];
+  const SPECS = [[1,21,16,10,1,0],[2,25,28,16,1,18],[3,29,44,26,1,22],[4,33,64,18,2,26],[5,37,86,24,2,30],[6,41,108,16,4,34]];
+  const sp = SPECS.find(s => bytes.length + 2 <= s[2]); if (!sp) return null;
+  const [, N, dataCw, ecLen, blocks, align] = sp;
+  const exp = new Uint8Array(512), log = new Uint8Array(256); let x = 1;
+  for (let i = 0; i < 255; i++) { exp[i] = x; log[x] = i; x <<= 1; if (x & 256) x ^= 0x11d; }
+  for (let i = 255; i < 512; i++) exp[i] = exp[i - 255];
+  const mul = (a, b) => (a && b) ? exp[log[a] + log[b]] : 0;
+  const rsPoly = d => { let p = [1]; for (let i = 0; i < d; i++) { const q = [1, exp[i]], r = new Array(p.length + 1).fill(0); for (let j = 0; j < p.length; j++) for (let k = 0; k < 2; k++) r[j + k] ^= mul(p[j], q[k]); p = r; } return p; };
+  const rsEnc = (data, d) => { const gen = rsPoly(d), out = data.concat(new Array(d).fill(0)); for (let i = 0; i < data.length; i++) { const c = out[i]; if (c) for (let j = 0; j < gen.length; j++) out[i + j] ^= mul(gen[j], c); } return out.slice(data.length); };
+  const bits = [], push = (v, n) => { for (let i = n - 1; i >= 0; i--) bits.push((v >> i) & 1); };
+  push(4, 4); push(bytes.length, 8); bytes.forEach(b => push(b, 8));
+  for (let i = 0; i < 4 && bits.length < dataCw * 8; i++) bits.push(0);
+  while (bits.length % 8) bits.push(0);
+  const cw = []; for (let i = 0; i < bits.length; i += 8) { let b = 0; for (let j = 0; j < 8; j++) b = (b << 1) | bits[i + j]; cw.push(b); }
+  for (let i = 0; cw.length < dataCw; i++) cw.push([0xec, 0x11][i & 1]);
+  const per = dataCw / blocks, dB = [], eB = []; for (let b = 0; b < blocks; b++) { const sl = cw.slice(b * per, (b + 1) * per); dB.push(sl); eB.push(rsEnc(sl, ecLen)); }
+  const all = []; for (let i = 0; i < per; i++) for (let b = 0; b < blocks; b++) all.push(dB[b][i]); for (let i = 0; i < ecLen; i++) for (let b = 0; b < blocks; b++) all.push(eB[b][i]);
+  const M = Array.from({ length: N }, () => new Int8Array(N).fill(-1)), F = Array.from({ length: N }, () => new Uint8Array(N));
+  const set = (r, c, v, f = 1) => { if (r >= 0 && r < N && c >= 0 && c < N) { M[r][c] = v; if (f) F[r][c] = 1; } };
+  const finder = (r0, c0) => { for (let r = -1; r <= 7; r++) for (let c = -1; c <= 7; c++) { const inB = r >= 0 && r <= 6 && c >= 0 && c <= 6; set(r0 + r, c0 + c, inB && (r === 0 || r === 6 || c === 0 || c === 6 || (r >= 2 && r <= 4 && c >= 2 && c <= 4)) ? 1 : 0); } };
+  finder(0, 0); finder(0, N - 7); finder(N - 7, 0);
+  if (align) for (let r = -2; r <= 2; r++) for (let c = -2; c <= 2; c++) set(align + r, align + c, Math.max(Math.abs(r), Math.abs(c)) !== 1 ? 1 : 0);
+  for (let i = 8; i < N - 8; i++) { set(6, i, i % 2 === 0 ? 1 : 0); set(i, 6, i % 2 === 0 ? 1 : 0); }
+  set(N - 8, 8, 1);
+  const FMT = 0x5412, fb = i => (FMT >> i) & 1;
+  for (let i = 0; i < 6; i++) set(8, i, fb(14 - i)); set(8, 7, fb(8)); set(8, 8, fb(7)); set(7, 8, fb(6));
+  for (let i = 0; i < 6; i++) set(5 - i, 8, fb(5 - i)); for (let i = 0; i < 8; i++) set(8, N - 1 - i, fb(i)); for (let i = 0; i < 7; i++) set(N - 7 + i, 8, fb(14 - i));
+  let bi = 0;
+  for (let col = N - 1; col > 0; col -= 2) { if (col === 6) col--; const up = (((N - 1 - col) >> 1) & 1) === 0;
+    for (let k = 0; k < N; k++) { const r = up ? N - 1 - k : k; for (let dc = 0; dc < 2; dc++) { const c = col - dc; if (F[r][c]) continue; const bit = bi < all.length * 8 ? ((all[bi >> 3] >> (7 - (bi & 7))) & 1) : 0; bi++; M[r][c] = bit ^ (((r + c) & 1) === 0 ? 1 : 0); } } }
+  return M;
+}
+function drawPoster(cv, url, toName, fromName) {
+  const g = cv.getContext('2d'), w = cv.width, h = cv.height;
+  const bg = g.createLinearGradient(0, 0, w, h); bg.addColorStop(0, '#070317'); bg.addColorStop(.52, '#220e59'); bg.addColorStop(1, '#0b1847');
+  g.fillStyle = bg; g.fillRect(0, 0, w, h);
+  g.strokeStyle = 'rgba(92,230,255,.55)'; g.lineWidth = 2; g.strokeRect(24, 28, w - 48, h - 56);
+  g.fillStyle = '#ffe28a'; g.font = 'bold 18px Consolas,monospace'; g.textAlign = 'center'; g.fillText('★ VIP STARLIGHT CONCERT PASS', w / 2, 86);
+  g.fillStyle = '#fff'; g.font = 'bold 42px "Songti SC","Microsoft YaHei",serif'; g.shadowColor = '#c76dff'; g.shadowBlur = 22; g.fillText('为你点亮整片星海', w / 2, 152); g.shadowBlur = 0;
+  g.fillStyle = '#5ce6ff'; g.font = 'bold 24px "Microsoft YaHei",sans-serif'; g.fillText(`STAR: ${toName || '你'}`, w / 2, 204);
+  const M = makeQR(url), box = 360, qx = (w - box) / 2, qy = 246;
+  g.save(); g.shadowColor = '#5ce6ff'; g.shadowBlur = 28; g.fillStyle = '#fff'; g.fillRect(qx, qy, box, box); g.restore();
+  if (M) { const N = M.length, pad = 22, cell = Math.floor((box - pad * 2) / N), off = Math.floor((box - cell * N) / 2); g.fillStyle = '#140836';
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (M[r][c]) g.fillRect(qx + off + c * cell, qy + off + r * cell, cell, cell); }
+  g.fillStyle = '#f2f0ff'; g.font = 'bold 24px "Microsoft YaHei",sans-serif'; g.fillText('长按或微信扫码 · 检票步入星海', w / 2, 676);
+  g.fillStyle = '#c76dff'; g.font = '18px "Microsoft YaHei",sans-serif'; g.fillText(`来自 ${fromName || '永远的前排女孩'} 的生日应援`, w / 2, 724);
+  g.fillStyle = 'rgba(92,230,255,.72)'; g.font = '14px Consolas,monospace'; g.fillText('STARLIGHT LIVE // VIP SEAT 01', w / 2, 796);
+}
+
+/* ================= 路由 ================= */
+const isMake = q.has('make') || q.has('code') || q.has('edit');
+const cardId = q.get('id');
+if (isMake) {
+  go('#editor');
+  const F = k => $('#e-' + k);
+  KEYS.forEach(k => F(k).value = (k === 'date' && D.date === today()) ? '' : D[k]);
+  let curPhoto = '';
+  const compressPhoto = file => new Promise((res, rej) => {
+    const fr = new FileReader(); fr.onerror = rej;
+    fr.onload = () => { const img = new Image(); img.onerror = rej; img.onload = () => {
+      const MAX = 960; let w = img.width, h = img.height;
+      if (Math.max(w, h) > MAX) { const s = MAX / Math.max(w, h); w = Math.round(w * s); h = Math.round(h * s); }
+      const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0, w, h);
+      res(c.toDataURL('image/jpeg', .78));
+    }; img.src = fr.result; }; fr.readAsDataURL(file);
+  });
+  F('photo').onchange = async e => {
+    const file = e.target.files && e.target.files[0]; if (!file) return;
+    $('#e-photo-info').textContent = '正在处理舞台图片...';
+    try { curPhoto = await compressPhoto(file); $('#e-photo-img').src = curPhoto; $('#e-photo-prev').classList.add('on'); $('#e-photo-del').style.display = 'inline-block'; $('#e-photo-info').textContent = `✓ 已上传舞台图（约 ${Math.round(curPhoto.length * .75 / 1024)} KB）`; D.photo = curPhoto; loadPhoto(curPhoto); }
+    catch (err) { $('#e-photo-info').textContent = '图片读取失败，请换一张 JPG/PNG'; }
+  };
+  $('#e-photo-del').onclick = () => { curPhoto = ''; F('photo').value = ''; $('#e-photo-prev').classList.remove('on'); $('#e-photo-del').style.display = 'none'; $('#e-photo-info').textContent = '未上传图片'; D.photo = ''; loadPhoto(''); };
+  const collect = () => { const o = { product: 'idol', theme: 'idol' }; KEYS.forEach(k => { const v = F(k).value.trim(); if (v) o[k] = v; }); if (curPhoto) o.photo = curPhoto; return o; };
+  $('#e-prev').onclick = () => { Object.assign(D, { age: '', msg: '', letter: '', egg: '', dear: '', opening: '', photo: '' }, collect()); applyData(); $('#backEdit').classList.add('show'); go('#s-start'); };
+  $('#backEdit').onclick = () => { stopMic(); $('#letterView').className = 'letter-view'; $('#backEdit').classList.remove('show'); go('#editor'); };
+
+  const showPub = id => {
+    const url = `${location.origin}/idol.html?id=${id}`;
+    $('#pubUrl').textContent = url; $('#pubRes').classList.add('on');
+    drawPoster($('#posterCv'), url, F('to').value.trim(), F('from').value.trim());
+    $('#pubCopy').onclick = async () => { try { await navigator.clipboard.writeText(url); } catch (e) {} $('#pubCopy').textContent = '已复制 ✓'; setTimeout(() => $('#pubCopy').textContent = '复制专属链接', 1500); };
+    $('#pubOpen').onclick = () => window.open(url, '_blank');
+    $('#pubSaveQr').onclick = () => { const a = document.createElement('a'); a.href = $('#posterCv').toDataURL('image/png'); a.download = `给${(F('to').value.trim() || '你').replace(/[\\/:*?"<>|]/g, '')}的星海应援海报.png`; document.body.appendChild(a); a.click(); a.remove(); };
+    setTimeout(() => $('#pubRes').scrollIntoView({ behavior: 'smooth', block: 'center' }), 150);
+  };
+  const verify = async () => {
+    const code = $('#e-code').value.trim().toUpperCase(); if (!code) return;
+    $('#codeSt').className = 'code-st'; $('#codeSt').textContent = '正在验证兑换码...';
+    try {
+      const r = await fetch('/api/publish', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, verifyOnly: true }) });
+      const res = await r.json();
+      if (!res.ok) { $('#codeSt').className = 'code-st err'; $('#codeSt').textContent = '✕ ' + (res.error || '兑换码无效'); return; }
+      if (res.status === 'used' && res.cardId) { $('#codeSt').className = 'code-st err'; $('#codeSt').textContent = '⚠ 该兑换码已使用，已找回下方链接'; showPub(res.cardId); }
+      else { $('#codeSt').className = 'code-st'; $('#codeSt').textContent = '✓ 兑换码有效！上传美图、填好应援口号并预览满意后点击生成'; }
+    } catch (e) { $('#codeSt').className = 'code-st err'; $('#codeSt').textContent = '✕ 验证服务连接失败'; }
+  };
+  $('#e-verify').onclick = verify;
+  if (q.get('code')) { $('#e-code').value = q.get('code').toUpperCase(); verify(); }
+  $('#e-publish').onclick = async () => {
+    const code = $('#e-code').value.trim().toUpperCase();
+    if (!code) { $('#codeSt').className = 'code-st err'; $('#codeSt').textContent = '请先输入兑换码（卡密）'; $('#codeBox').scrollIntoView({ behavior: 'smooth' }); return; }
+    const btn = $('#e-publish'); btn.disabled = true; btn.textContent = '正在生成专属链接...';
+    try {
+      const r = await fetch('/api/publish', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, data: collect() }) });
+      const res = await r.json();
+      if (!res.ok) { $('#codeSt').className = 'code-st err'; $('#codeSt').textContent = '✕ ' + (res.error || '生成失败'); if (res.cardId) showPub(res.cardId); }
+      else { $('#codeSt').className = 'code-st'; $('#codeSt').textContent = '✓ 兑换码已核销，专属星海链接已上线！'; showPub(res.id); }
+    } catch (e) { $('#codeSt').className = 'code-st err'; $('#codeSt').textContent = '✕ 网络异常，请稍后重试'; }
+    btn.disabled = false; btn.textContent = '★ 生成手机专属链接';
+  };
+} else if (cardId) {
+  go('#s-load');
+  fetch(`/api/card?id=${encodeURIComponent(cardId)}`).then(r => r.json()).then(res => {
+    if (!res.ok || !res.card) throw new Error(res.error || '未找到该贺卡');
+    Object.assign(D, { age: '', msg: '', letter: '', egg: '', dear: '', opening: '', photo: '' }, res.card);
+    applyData(); go('#s-start');
+  }).catch(err => { $('#loadTip').textContent = '✕ ' + (err.message || '信号读取失败'); });
+} else {
+  go('#s-start');
+}
+})();
+</script>
+</body>
+</html>
