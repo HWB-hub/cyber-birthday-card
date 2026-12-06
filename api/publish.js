@@ -35,7 +35,7 @@ module.exports = async function handler(req, res) {
 
     const data = body.data || {};
     const serialized = JSON.stringify(data);
-    if (serialized.length > 700000) {
+    if (serialized.length > 1200000) {
       return res.status(413).json({ ok: false, error: '照片或内容过大，请换一张较小的图片' });
     }
 
@@ -43,6 +43,8 @@ module.exports = async function handler(req, res) {
     const cardPayload = {
       id,
       createdAt: new Date().toISOString(),
+      style: data.style === 'anime' ? 'anime' : 'cyber',
+      theme: ['cyber', 'otome', 'idol', 'pet'].includes(data.theme) ? data.theme : 'cyber',
       to: String(data.to || '').slice(0, 20),
       from: String(data.from || '').slice(0, 30),
       age: String(data.age || '').slice(0, 4),
@@ -55,6 +57,17 @@ module.exports = async function handler(req, res) {
       photoMode: data.photoMode === 'soft' ? 'soft' : 'holo',
       photoAlpha: Number(data.photoAlpha) || 0.62
     };
+    if (data.style === 'anime') {
+      cardPayload.theme = String(data.theme || '').slice(0, 24);
+      cardPayload.rarity = ['UR', 'SSR', 'SP', 'EX'].includes(data.rarity) ? data.rarity : 'UR';
+      cardPayload.title = String(data.title || '').slice(0, 30);
+      cardPayload.photoFilter = ['vivid', 'mineral', 'crimson', 'jade'].includes(data.photoFilter) ? data.photoFilter : 'mineral';
+      cardPayload.photoScale = Math.min(2.4, Math.max(1, Number(data.photoScale) || 1));
+      cardPayload.photoX = Math.min(100, Math.max(0, Number(data.photoX ?? 50)));
+      cardPayload.photoY = Math.min(100, Math.max(0, Number(data.photoY ?? 35)));
+      cardPayload.stats = String(data.stats || '').slice(0, 200);
+      cardPayload.wishes = String(data.wishes || '').slice(0, 120);
+    }
 
     await putJson(`cards/${id}.json`, cardPayload);
     rec.status = 'used';
